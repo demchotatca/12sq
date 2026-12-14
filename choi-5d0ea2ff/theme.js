@@ -19,11 +19,8 @@ function custom(cx,m,camX,camY,vw,vh){const need=new Set();for(const l of m.l)fo
  const layer=l=>{for(let r=0;r<m.h;r++)for(let c=c0;c<=c1;c++){const k=m.l[l][r*m.w+c];if(!k)continue;const p=k.split(':'),im=get(p[0]),cols=Math.floor(im.width/32),i=+p[1];cx.drawImage(im,(i%cols)*32,Math.floor(i/cols)*32,32,32,c*32,Y0+r*32,32,32)}};
  layer(0);for(const o of m.obj){const im=get(o.i);if(im)cx.drawImage(im,o.x*32,Y0+(o.y+1)*32-im.height)}layer(1);
  cx.restore();return true}
-/* tia set (anh goc characterlightningred, 6 khung 50x54) chay quanh tinh linh Loi, doi mau hong - cam - vang */
-const TINT={};
-function tint(im,col){let c=TINT[col];if(!c){c=TINT[col]=document.createElement('canvas');c.width=im.width;c.height=im.height;const x=c.getContext('2d');x.drawImage(im,0,0);x.globalCompositeOperation='source-atop';x.globalAlpha=.85;x.fillStyle=col;x.fillRect(0,0,c.width,c.height)}return c}
-window.__bolts=function(c,T,cy,get){const im=get('characterlightningred');if(!im||!im.width)return;const f=Math.floor(T*12)%6,col=['#ff4fc3','#ff8c1a','#ffe23d'][Math.floor(T*6)%3];
- c.drawImage(tint(im,col),f*50,0,50,54,-25,cy-27,50,54)};
+/* qua cau (zap) doi 3 khung hong-cam-xanh nhu ban goc; bi danh va can giu nhu cu */
+window.__spiritFix=function(code){for(const [a,b] of [["const mv=!a&&!still,f=sp.wk[", "const mv=!a&&!still,cyc=mode!=='bite'&&mode!=='hurt',f=cyc?Math.floor(T/.15)%3:sp.wk["], ["c.rotate(rot);c.scale(sx,sy);", "c.rotate(rot);if(cyc){sx=1;sy=1}c.scale(sx,sy);"], ["phase,'walk',true)", "phase,'hurt',true)"]])code=code.split(a).join(b);return code};
 window.__theme=function(cx,AR,camX,camY,vw,vh){
  const cm=window.__MAPS[AR.id];if(cm)return custom(cx,cm,camX,camY,vw,vh);
  const t=TH[AR.id];if(!t)return false;const GY=400,WHT=460;
