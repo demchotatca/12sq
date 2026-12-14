@@ -35,9 +35,10 @@ async function tryLoad(){
  box('Đang tải dữ liệu game...');
  let r;try{r=await sb('/object/authenticated/game/files.json')}catch(e){return 'net'}
  if(r.status>=500)return 'net';if(!r.ok)return 'denied';
- try{FILES=await r.json();FILES=[...new Set(FILES.concat(window.__themeFiles||[]))];await signAll();const rc=await F0(SIGN['12sq.js']);if(!rc.ok)return 'net';
+ try{FILES=await r.json();FILES=[...new Set(FILES.concat(window.__themeFiles||[]))];await signAll();await window.__loadMaps();const rc=await F0(SIGN['12sq.js']);if(!rc.ok)return 'net';
   let code=await rc.text();window.__SIGNREL=u=>rel(u)||u;
   code=code.replace("const dirUrl=n=>BU[n]||(K.dir||DIRS[0])+n+'.png';","const dirUrl=n=>BU[n]||window.__SIGNREL((K.dir||DIRS[0])+n+'.png');");
+  const F="function buildArea(id){";if(code.includes(F))code=code.replace(F,F+"const o=buildArea0(id);return window.__mapFix?window.__mapFix(o):o}function buildArea0(id){");
   const A="const cl=img('cloud');",B="const L=[],q=d.quest;";
   if(code.includes(A)&&code.includes(B))code=code.replace(A,"if(!(window.__theme&&window.__theme(cx,AR,camX,camY,vw,vh))){"+A).replace(B,"}"+B);
   const s=document.createElement('script');s.textContent=code;document.head.appendChild(s)}catch(e){return 'net'}
