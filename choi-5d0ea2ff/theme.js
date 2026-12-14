@@ -19,10 +19,11 @@ function custom(cx,m,camX,camY,vw,vh){const need=new Set();for(const l of m.l)fo
  const layer=l=>{for(let r=0;r<m.h;r++)for(let c=c0;c<=c1;c++){const k=m.l[l][r*m.w+c];if(!k)continue;const p=k.split(':'),im=get(p[0]),cols=Math.floor(im.width/32),i=+p[1];cx.drawImage(im,(i%cols)*32,Math.floor(i/cols)*32,32,32,c*32,Y0+r*32,32,32)}};
  layer(0);for(const o of m.obj){const im=get(o.i);if(im)cx.drawImage(im,o.x*32,Y0+(o.y+1)*32-im.height)}layer(1);
  cx.restore();return true}
-/* tia set chay vong quanh tinh linh Loi */
-window.__bolts=function(c,T,cy){const step=Math.floor(T*14);let s=step*7919%233280+1;const rnd=()=>(s=(s*9301+49297)%233280)/233280-.5;
- c.save();c.lineJoin='miter';for(let k=0;k<3;k++){const a0=T*5+k*2.094,pts=[];for(let i=0;i<=5;i++){const a=a0+i*.2,r=21+rnd()*9;pts.push([Math.cos(a)*r,cy+Math.sin(a)*r*.95])}
-  for(const [col,w] of [['#57ffd0',3],['#ffffff',1]]){c.strokeStyle=col;c.lineWidth=w;c.beginPath();pts.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));c.stroke()}}c.restore()};
+/* tia set (anh goc characterlightningred, 6 khung 50x54) chay quanh tinh linh Loi, doi mau hong - cam - vang */
+const TINT={};
+function tint(im,col){let c=TINT[col];if(!c){c=TINT[col]=document.createElement('canvas');c.width=im.width;c.height=im.height;const x=c.getContext('2d');x.drawImage(im,0,0);x.globalCompositeOperation='source-atop';x.globalAlpha=.85;x.fillStyle=col;x.fillRect(0,0,c.width,c.height)}return c}
+window.__bolts=function(c,T,cy,get){const im=get('characterlightningred');if(!im||!im.width)return;const f=Math.floor(T*12)%6,col=['#ff4fc3','#ff8c1a','#ffe23d'][Math.floor(T*6)%3];
+ c.drawImage(tint(im,col),f*50,0,50,54,-25,cy-27,50,54)};
 window.__theme=function(cx,AR,camX,camY,vw,vh){
  const cm=window.__MAPS[AR.id];if(cm)return custom(cx,cm,camX,camY,vw,vh);
  const t=TH[AR.id];if(!t)return false;const GY=400,WHT=460;
