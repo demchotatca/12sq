@@ -11,6 +11,7 @@ if(/[?&]logout=1/.test(location.search)){try{localStorage.removeItem('g3d.auth.v
 window.G={runtime:{peopleV3:{paused:false},keys:{}},data:{schema:2},api:{changed(){},duLieuTong(){return G.data}},ui:{$:id=>document.getElementById(id),build(){}}};
 </script>
 <script src="auth.js"></script>
+<script src="theme.js"></script>
 <script>
 (function(){
 let K=null;const lk=()=>'g3d.local.'+(window.__authUser?window.__authUser():'');
@@ -34,9 +35,11 @@ async function tryLoad(){
  box('Đang tải dữ liệu game...');
  let r;try{r=await sb('/object/authenticated/game/files.json')}catch(e){return 'net'}
  if(r.status>=500)return 'net';if(!r.ok)return 'denied';
- try{FILES=await r.json();await signAll();const rc=await F0(SIGN['12sq.js']);if(!rc.ok)return 'net';
+ try{FILES=await r.json();FILES=[...new Set(FILES.concat(window.__themeFiles||[]))];await signAll();const rc=await F0(SIGN['12sq.js']);if(!rc.ok)return 'net';
   let code=await rc.text();window.__SIGNREL=u=>rel(u)||u;
   code=code.replace("const dirUrl=n=>BU[n]||(K.dir||DIRS[0])+n+'.png';","const dirUrl=n=>BU[n]||window.__SIGNREL((K.dir||DIRS[0])+n+'.png');");
+  const A="const cl=img('cloud');",B="const L=[],q=d.quest;";
+  if(code.includes(A)&&code.includes(B))code=code.replace(A,"if(!(window.__theme&&window.__theme(cx,AR,camX,camY,vw,vh))){"+A).replace(B,"}"+B);
   const s=document.createElement('script');s.textContent=code;document.head.appendChild(s)}catch(e){return 'net'}
  return G.runtime&&G.runtime.sq12?'ok':'net'}
 function wait(btns,msg){return new Promise(res=>box(msg,btns(res)))}
@@ -45,6 +48,7 @@ async function ensure(){
   if(st==='ok'){unbox();setInterval(()=>{if(Date.now()-signAt>6*3600*1000)signAll().catch(()=>{})},600000);return true}
   if(st==='denied'){window.__noSync=true;box('Tài khoản '+(window.__authUser()||'')+' chưa được duyệt. Gửi email này cho chủ game để được cho vào, rồi mở lại.',[['Đăng xuất',()=>window.__authLogout(),1]]);return false}
   await wait(res=>[['Thử lại',()=>res(1)],['Đăng xuất',()=>window.__authLogout(),1]],'Không tải được dữ liệu game. Kiểm tra mạng rồi thử lại.')}}
+function editBtn(){if(window.__authUser().toLowerCase()!=='khoapham1891@gmail.com'||document.getElementById('g3d-map'))return;const a=document.createElement('a');a.id='g3d-map';a.href='map.html';a.textContent='🗺';a.title='Sửa map';a.style.cssText='position:fixed;left:2px;top:calc(46% + 34px);z-index:2147482000;width:30px;height:30px;border-radius:15px;background:rgba(20,26,41,.75);font-size:17px;line-height:30px;text-align:center;text-decoration:none';document.body.appendChild(a)}
 window.__AUTH_BOOT(async function(ap){
  if(window.parent!==window&&window.__authUser&&window.__authUser()){
   const APP='https://editor.game3d.local';
@@ -58,6 +62,6 @@ window.__AUTH_BOOT(async function(ap){
  if(loc&&loc.data&&loc.data.schema===2){const ca=window.__cloudAt?Date.parse(window.__cloudAt):0;if(!ca||loc.ts>ca){G.data=loc.data;window.__forcePush=true}}
  setInterval(backup,15000);addEventListener('pagehide',backup);document.addEventListener('visibilitychange',()=>{if(document.hidden)backup()});
  let was=false;setInterval(()=>{if(K.open)was=true;else if(was&&!document.getElementById('web-end')){was=false;endScreen()}},600);
- K.openGame()});
+ K.openGame();editBtn()});
 })();
 </script></body></html>
