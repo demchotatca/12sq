@@ -38,6 +38,7 @@ async function tryLoad(){
  try{FILES=await r.json();FILES=[...new Set(FILES.concat(window.__themeFiles||[]))];await signAll();await window.__loadMaps();const rc=await F0(SIGN['12sq.js']);if(!rc.ok)return 'net';
   let code=await rc.text();window.__SIGNREL=u=>rel(u)||u;
   code=code.replace("const dirUrl=n=>BU[n]||(K.dir||DIRS[0])+n+'.png';","const dirUrl=n=>BU[n]||window.__SIGNREL((K.dir||DIRS[0])+n+'.png');");
+  code=code.replace("if(open>.05){","if(e===1&&window.__bolts)window.__bolts(c,T+ph,-sp.base+sp.fh/2);if(open>.05){");
   const F="function buildArea(id){";if(code.includes(F))code=code.replace(F,F+"const o=buildArea0(id);return window.__mapFix?window.__mapFix(o):o}function buildArea0(id){");
   const A="const cl=img('cloud');",B="const L=[],q=d.quest;";
   if(code.includes(A)&&code.includes(B))code=code.replace(A,"if(!(window.__theme&&window.__theme(cx,AR,camX,camY,vw,vh))){"+A).replace(B,"}"+B);
