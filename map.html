@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0b0f1a"><title>Sửa map · 12 Sứ Quân</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#0b0f1a;color:#fff;font:14px system-ui,sans-serif;overflow:hidden}
+body{display:flex;flex-direction:column;height:100dvh}
+button,select,input{font:inherit;color:#fff;background:#252c42;border:1px solid #3a4565;border-radius:9px;padding:8px 10px}
+button.on{background:#4f7fcf;border-color:#8fb6ff}
+.row{display:flex;gap:6px;padding:5px 6px;overflow-x:auto;flex:none;align-items:center}
+.row>*{flex:none}
+#name{width:130px}
+#view,#pal{overflow:auto;position:relative;min-height:0}
+#view{flex:1 1 55%;background:#05070d}
+#palwrap{flex:1 1 45%;display:flex;flex-direction:column;border-top:2px solid #3a4565;min-height:0}
+#pal{flex:1;background:#1a1030;padding:6px}
+canvas{display:block;image-rendering:pixelated}
+#msg{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);background:#141a29;border:1px solid #3a4565;border-radius:14px;padding:12px 16px;max-width:85vw;text-align:center;display:none;z-index:5;pointer-events:none}
+#login{position:fixed;inset:0;background:#0b0f1a;display:none;align-items:center;justify-content:center;flex-direction:column;gap:10px;z-index:9;padding:20px}
+#login input,#login button{width:min(90vw,340px);padding:13px}
+.it{display:inline-block;vertical-align:top;margin:0 8px 8px 0;border:2px solid transparent;background:#2a2048;padding:2px;text-align:center;font-size:11px;border-radius:6px}
+.it.on{border-color:#ffd54a}
+.it img{display:block;image-rendering:pixelated;max-width:120px;max-height:100px}
+</style></head><body>
+<div class="row">
+ <input id="name" placeholder="Tên map">
+ <button id="save">💾 Lưu</button><button id="use">⭐ Chọn cho server</button>
+ <select id="list"></select><button id="new">Mới</button><button id="size">Cỡ</button>
+</div>
+<div class="row">
+ <button data-m="paint" class="on">✏️ Vẽ</button><button data-m="erase">🧽 Xoá</button><button data-m="pan">✋ Kéo</button>
+ <button id="undo">↶</button><button id="zo">➖</button><button id="zi">➕</button>
+ <button id="layer">Lớp: Sau</button><button id="num">Số ô</button><button id="grid" class="on">Lưới</button>
+ <button id="draft">📝 Nháp</button><button id="stamp">📌 Đem nháp vô map</button><button id="clr">Xoá nháp</button>
+</div>
+<div id="view"><canvas id="cv"></canvas></div>
+<div id="palwrap">
+ <div class="row">
+  <button data-t="tile" class="on">Gạch</button><button data-t="obj">Đồ vật</button><button data-t="bg">Nền</button>
+  <select id="sheet"></select><button id="block">⬚ Chọn khối</button><span id="sel"></span>
+  <button id="up">⬆️ Up ảnh (zip)</button><button id="get">⬇️ Tải 12sq.js</button>
+  <input id="file" type="file" accept=".zip,.png" multiple hidden>
+ </div>
+ <div id="pal"></div>
+</div>
+<div id="msg"></div>
+<div id="login"><b>Đăng nhập (chỉ chủ game)</b><input id="em" type="email" placeholder="Email"><input id="pw" type="password" placeholder="Mật khẩu"><button id="go">Đăng nhập</button><span id="le"></span></div>
+<script>
+'use strict';
+const T=32,LS='g3d.auth.v1',WORK='g3d.map.work',DR='g3d.map.draft',DIR='anh/anh12sq1/diahinh/';
+const SHEETS=[10001,10015,10018,10024,10025,10028,10029,10030,10033,10034,10035,10036].map(String);
+const OBJS=[10005,10006,10007,10008,10009,10010,10011,10012,10013,10014,10023,100341].map(String);
+const BGS=[10000,10002,10003,10004,10016,10017,10019,10020,10021,10022,10026,10027,10031,10032,10037,10038,10039,10040,10041,10042,10043,10044].map(String);
+const ALL=[...SHEETS,...OBJS,...BGS];
+const $=id=>document.getElementById(id);
+const IMG={},URLS={},CELLS={},NUM={};
+let CFG,S,mode='paint',tab='tile',layer=0,zoom=1,showNum=false,showGrid=true,drafting=false,blockMode=false,corner=null;
+let brush=null,map,draft,undo=[];
+
+const rd=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}};
+const wr=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+let mt;function say(t,ms){const m=$('msg');m.textContent=t;m.style.display=t?'block':'none';clearTimeout(mt);if(ms)mt=setTimeout(()=>m.style.display='none',ms)}
+
+/* đăng nhập: dùng chung phiên với trang game */
+async function authReq(q,body){const r=await fetch(CFG.url+'/auth/v1/token?grant_type='+q,{method:'POST',headers:{apikey:CFG.key,'Content-Type':'application/json'},body:JSON.stringify(body)});const j=await r.json();if(!r.ok){const e=Error(j.error_description||j.msg||'Lỗi đăng nhập');e.status=r.status;throw e}
+ S={at:j.access_token,rt:j.refresh_token,exp:Date.now()+(j.expires_in||3600)*1000-30000,id:j.user.id,email:j.user.email};wr(LS,S)}
+async function tok(){if(Date.now()>=S.exp)await authReq('refresh_token',{refresh_token:S.rt});return S.at}
+async function call(path,o){o=o||{};const t=await tok();return fetch(CFG.url+path,Object.assign({},o,{headers:Object.assign({apikey:CFG.key,Authorization:'Bearer '+t},o.headers||{})}))}
+async function rest(path,o){const r=await call('/rest/v1/'+path,o);if(!r.ok){let j={};try{j=await r.json()}catch(e){}throw Error(j.message||('Lỗi '+r.status))}return r.status===204||r.status===201?null:r.json()}
+
+/* ảnh */
+function addImage(n,blob){return new Promise((res,rej)=>{const u=URL.createObjectURL(blob),i=new Image();i.onload=()=>{IMG[n]=i;URLS[n]=u;res()};i.onerror=rej;i.src=u})}
+async function loadImages(){let done=0;await Promise.all(ALL.map(async n=>{if(IMG[n])return;const r=await call('/storage/v1/object/authenticated/game/'+DIR+n+'.png');if(r.ok){await addImage(n,await r.blob());done++;say('Đang tải ảnh '+done)}}));say('')}
+function indexTiles(){let num=0;const c=document.createElement('canvas'),x=c.getContext('2d',{willReadFrequently:true});
+ for(const s of SHEETS){const im=IMG[s];CELLS[s]=[];if(!im)return;c.width=im.width;c.height=im.height;x.drawImage(im,0,0);
+  const cols=Math.floor(im.width/T),rows=Math.floor(im.height/T);
+  for(let r=0;r<rows;r++)for(let k=0;k<cols;k++){const d=x.getImageData(k*T,r*T,T,T).data;let any=false;for(let i=3;i<d.length;i+=4)if(d[i]){any=true;break}
+   if(any){const key=s+':'+(r*cols+k);NUM[key]=++num;CELLS[s].push({key,c:k,r})}}}}
+
+/* zip */
+async function unzip(buf){const v=new DataView(buf),u=new Uint8Array(buf);let e=buf.byteLength-22;while(e>=0&&v.getUint32(e,true)!==0x06054b50)e--;if(e<0)throw Error('File zip lỗi');
+ const n=v.getUint16(e+10,true);let p=v.getUint32(e+16,true);const out=[];
+ for(let i=0;i<n;i++){const meth=v.getUint16(p+10,true),cs=v.getUint32(p+20,true),nl=v.getUint16(p+28,true),xl=v.getUint16(p+30,true),cl=v.getUint16(p+32,true),lo=v.getUint32(p+42,true);
+  const name=new TextDecoder().decode(u.subarray(p+46,p+46+nl));p+=46+nl+xl+cl;if(!/\.png$/i.test(name))continue;
+  const st=lo+30+v.getUint16(lo+26,true)+v.getUint16(lo+28,true);let data=u.subarray(st,st+cs);
+  if(meth===8)data=new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+  else if(meth!==0)continue;
+  out.push([name,new Blob([data],{type:'image/png'})])}
+ return out}
+async function upload(files){
+ let list=[];for(const f of files){if(/\.zip$/i.test(f.name))list.push(...await unzip(await f.arrayBuffer()));else list.push([f.name,f])}
+ list=list.map(([n,b])=>[n.split('/').pop().replace(/\.png$/i,''),b]).filter(([n])=>ALL.includes(n));
+ if(!list.length)return say('Không thấy ảnh map nào trong file này.',4000);
+ let ok=0,err='';for(const [n,b] of list){say('Đang up '+(ok+1)+'/'+list.length);
+  const r=await call('/storage/v1/object/game/'+DIR+n+'.png',{method:'POST',headers:{'x-upsert':'true','Content-Type':'image/png'},body:b});
+  if(r.ok){ok++;delete IMG[n]}else{err=(await r.text()).slice(0,150);break}}
+ await ready();say(err?('Up được '+ok+', lỗi: '+err):('Đã up '+ok+' ảnh.'),err?9000:3000)}
+
+/* map */
+const blank=(w,h)=>({w,h,bg1:null,bg2:null,l:[Array(w*h).fill(null),Array(w*h).fill(null)],obj:[]});
+const cur=()=>drafting?draft:map;
+function keep(){wr(WORK,{id:map.id||null,name:$('name').value,data:strip(map)});wr(DR,draft)}
+const strip=m=>({v:1,w:m.w,h:m.h,bg1:m.bg1,bg2:m.bg2,l:m.l,obj:m.obj});
+function snap(){undo.push([drafting,JSON.stringify(cur())]);if(undo.length>40)undo.shift()}
+function doUndo(){const u=undo.pop();if(!u)return;const o=JSON.parse(u[1]);if(u[0])draft=o;else map=o;drafting=u[0];$('draft').classList.toggle('on',drafting);render();keep()}
+function drawTile(x,key,dx,dy){const [s,i]=key.split(':'),im=IMG[s];if(!im)return;const cols=Math.floor(im.width/T);x.drawImage(im,(i%cols)*T,Math.floor(i/cols)*T,T,T,dx,dy,T,T)}
+function render(){const m=cur(),c=$('cv'),x=c.getContext('2d');c.width=m.w*T;c.height=m.h*T;scale();x.imageSmoothingEnabled=false;
+ x.fillStyle=drafting?'#2b2440':'#6fc4e8';x.fillRect(0,0,c.width,c.height);
+ for(const b of [m.bg1,m.bg2]){const im=b&&IMG[b];if(!im)continue;for(let px=0;px<c.width;px+=im.width)x.drawImage(im,px,c.height-im.height)}
+ for(let l=0;l<2;l++){m.l[l].forEach((k,i)=>{if(k)drawTile(x,k,(i%m.w)*T,Math.floor(i/m.w)*T)});
+  if(l===0)for(const o of m.obj){const im=IMG[o.i];if(im)x.drawImage(im,o.x*T,(o.y+1)*T-im.height)}}
+ if(showGrid){x.fillStyle='rgba(0,0,0,.25)';for(let i=0;i<=m.w;i++)x.fillRect(i*T,0,1,c.height);for(let j=0;j<=m.h;j++)x.fillRect(0,j*T,c.width,1)}
+ if(showNum){x.font='bold 10px sans-serif';x.textBaseline='top';m.l[layer].forEach((k,i)=>{if(!k||!NUM[k])return;const px=(i%m.w)*T,py=Math.floor(i/m.w)*T;x.fillStyle='rgba(0,0,0,.65)';x.fillRect(px+1,py+1,x.measureText(NUM[k]).width+3,11);x.fillStyle='#fff';x.fillText(NUM[k],px+2,py+2)})}}
+function scale(){const c=$('cv');c.style.width=c.width*zoom+'px';c.style.height=c.height*zoom+'px'}
+function setZoom(z,cx,cy){const v=$('view'),r=v.getBoundingClientRect();cx=cx===undefined?r.width/2:cx-r.left;cy=cy===undefined?r.height/2:cy-r.top;
+ const nz=Math.min(4,Math.max(.25,z)),k=nz/zoom,sl=(v.scrollLeft+cx)*k-cx,st=(v.scrollTop+cy)*k-cy;zoom=nz;scale();v.scrollLeft=sl;v.scrollTop=st}
+
+function cellAt(e){const c=$('cv'),r=c.getBoundingClientRect(),m=cur(),x=Math.floor((e.clientX-r.left)/r.width*m.w),y=Math.floor((e.clientY-r.top)/r.height*m.h);return x>=0&&y>=0&&x<m.w&&y<m.h?[x,y]:null}
+let last='';
+function apply(e){const p=cellAt(e);if(!p)return;const [x,y]=p,m=cur(),key=x+','+y;if(key===last)return;last=key;
+ const put=(l,cx,cy,k)=>{if(cx>=0&&cy>=0&&cx<m.w&&cy<m.h)m.l[l][cy*m.w+cx]=k};
+ if(mode==='erase'){const j=m.obj.map(o=>{const im=IMG[o.i];if(!im)return false;const l=o.x*T,t=(o.y+1)*T-im.height,px=x*T+16,py=y*T+16;return px>=l&&px<l+im.width&&py>=t&&py<t+im.height}).lastIndexOf(true);
+  if(j>=0)m.obj.splice(j,1);else put(layer,x,y,null)}
+ else if(!brush)return say('Chọn gạch, đồ hoặc nền ở dưới trước.',2000);
+ else if(brush.type==='tile')put(layer,x,y,brush.key);
+ else if(brush.type==='block')brush.cells.forEach(b=>put(layer,x+b.dx,y+b.dy,b.key));
+ else if(brush.type==='obj'){if(!m.obj.some(o=>o.i===brush.id&&o.x===x&&o.y===y))m.obj.push({i:brush.id,x,y})}
+ else if(brush.type==='stamp'){for(let l=0;l<2;l++)draft.l[l].forEach((k,i)=>{if(k)put(l,x+(i%draft.w)-brush.ox,y+Math.floor(i/draft.w)-brush.oy,k)});
+  draft.obj.forEach(o=>{const ox=x+o.x-brush.ox,oy=y+o.y-brush.oy;if(ox>=0&&oy>=0&&ox<m.w&&oy<m.h)m.obj.push({i:o.i,x:ox,y:oy})})}
+ render()}
+
+const pts=new Map();let painting=false,pinch=null,multi=false;
+const cv=$('cv');
+function touchMode(){cv.style.touchAction='none'}
+cv.addEventListener('pointerdown',e=>{pts.set(e.pointerId,{x:e.clientX,y:e.clientY});cv.setPointerCapture(e.pointerId);
+ if(pts.size===2){if(painting){painting=false;doUndo()}multi=true;const [a,b]=[...pts.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y),z:zoom,x:(a.x+b.x)/2,y:(a.y+b.y)/2};return}
+ if(pts.size===1&&mode!=='pan'){painting=true;last='';snap();apply(e)}});
+cv.addEventListener('pointermove',e=>{const p=pts.get(e.pointerId);if(!p)return;const dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;const v=$('view');
+ if(pts.size===2&&pinch){const [a,b]=[...pts.values()],mx=(a.x+b.x)/2,my=(a.y+b.y)/2;v.scrollLeft-=mx-pinch.x;v.scrollTop-=my-pinch.y;pinch.x=mx;pinch.y=my;setZoom(pinch.z*Math.hypot(a.x-b.x,a.y-b.y)/pinch.d,mx,my);return}
+ if(multi)return;
+ if(mode==='pan'){v.scrollLeft-=dx;v.scrollTop-=dy}else if(painting&&!(brush&&brush.type==='stamp'&&mode==='paint'))apply(e)});
+const lift=e=>{pts.delete(e.pointerId);if(!pts.size){if(painting)keep();painting=false;multi=false;pinch=null}};
+cv.addEventListener('pointerup',lift);cv.addEventListener('pointercancel',lift);
+
+/* bảng chọn */
+function palette(){const p=$('pal');p.innerHTML='';$('sheet').hidden=$('block').hidden=tab!=='tile';
+ if(tab==='tile'){const s=$('sheet').value||SHEETS[0],im=IMG[s];if(!im){p.textContent='Chưa có ảnh. Bấm “Up ảnh (zip)” và chọn anh12diahinh.zip.';return}
+  const cols=Math.floor(im.width/T),G=34,c=document.createElement('canvas'),x=c.getContext('2d');c.width=cols*G;c.height=Math.floor(im.height/T)*G;c.style.width=c.width*1.2+'px';x.imageSmoothingEnabled=false;
+  for(const t of CELLS[s]||[]){const px=t.c*G+1,py=t.r*G+1;drawTile(x,t.key,px,py);
+   const hit=brush&&(brush.key===t.key||(brush.cells&&brush.cells.some(b=>b.key===t.key)));
+   x.strokeStyle=hit||corner&&corner.key===t.key?'#ffd54a':'#554a7a';x.lineWidth=hit?2:1;x.strokeRect(px-.5,py-.5,T+1,T+1);
+   if(showNum){x.font='bold 9px sans-serif';x.textBaseline='top';x.fillStyle='rgba(0,0,0,.65)';x.fillRect(px,py,x.measureText(NUM[t.key]).width+3,10);x.fillStyle='#fff';x.fillText(NUM[t.key],px+1,py+1)}}
+  c.onclick=e=>{const r=c.getBoundingClientRect(),k=Math.floor((e.clientX-r.left)/r.width*c.width/G),row=Math.floor((e.clientY-r.top)/r.height*c.height/G),t=CELLS[s].find(t=>t.c===k&&t.r===row);if(!t)return;
+   if(!blockMode)brush={type:'tile',key:t.key};
+   else if(!corner){corner=t;$('sel').textContent='Chạm góc đối diện';return palette()}
+   else{const x0=Math.min(corner.c,t.c),y0=Math.min(corner.r,t.r),x1=Math.max(corner.c,t.c),y1=Math.max(corner.r,t.r);brush={type:'block',cells:CELLS[s].filter(q=>q.c>=x0&&q.c<=x1&&q.r>=y0&&q.r<=y1).map(q=>({key:q.key,dx:q.c-x0,dy:q.r-y0}))};corner=null}
+   picked(brush.type==='tile'?'Ô '+NUM[t.key]:'Khối '+brush.cells.length+' ô')};p.appendChild(c)}
+ else{const list=tab==='obj'?OBJS:['',...BGS];
+  for(const n of list){const d=document.createElement('div');d.className='it'+((brush&&brush.id===n)||(tab==='bg'&&(map[layer?'bg2':'bg1']||'')===n)?' on':'');
+   if(n&&!IMG[n])continue;if(n){const i=new Image();i.src=URLS[n];d.appendChild(i)}d.appendChild(document.createTextNode(n||'Không nền'));
+   d.onclick=()=>{if(tab==='obj'){brush={type:'obj',id:n};picked('Đồ '+n)}else{snap();cur()[layer?'bg2':'bg1']=n||null;render();keep();palette()}};p.appendChild(d)}}}
+function picked(t){$('sel').textContent=t;$('stamp').classList.remove('on');setMode('paint');palette()}
+function setMode(m){mode=m;document.querySelectorAll('[data-m]').forEach(b=>b.classList.toggle('on',b.dataset.m===m))}
+
+document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>setMode(b.dataset.m));
+document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{tab=b.dataset.t;document.querySelectorAll('[data-t]').forEach(x=>x.classList.toggle('on',x===b));$('sel').textContent=tab==='bg'?'Lớp Sau = nền xa, Trước = nền gần':'';palette()});
+SHEETS.forEach((s,i)=>$('sheet').add(new Option('Bộ '+(i+1),s)));
+$('sheet').onchange=()=>{corner=null;palette()};
+$('block').onclick=()=>{blockMode=!blockMode;corner=null;$('block').classList.toggle('on',blockMode);$('sel').textContent=blockMode?'Chạm 2 góc của khối':''};
+$('undo').onclick=doUndo;$('zi').onclick=()=>setZoom(zoom*1.3);$('zo').onclick=()=>setZoom(zoom/1.3);
+$('layer').onclick=()=>{layer=1-layer;$('layer').textContent='Lớp: '+(layer?'Trước':'Sau');render();palette()};
+$('num').onclick=()=>{showNum=!showNum;$('num').classList.toggle('on',showNum);render();palette()};
+$('grid').onclick=()=>{showGrid=!showGrid;$('grid').classList.toggle('on',showGrid);render()};
+$('draft').onclick=()=>{drafting=!drafting;$('draft').classList.toggle('on',drafting);if(drafting&&brush&&brush.type==='stamp')brush=null;render()};
+$('clr').onclick=()=>{if(!confirm('Xoá hết bản nháp?'))return;const d=drafting;drafting=true;snap();drafting=d;draft=blank(12,10);render();keep()};
+$('stamp').onclick=()=>{const cells=[];for(let l=0;l<2;l++)draft.l[l].forEach((k,i)=>{if(k)cells.push([i%draft.w,Math.floor(i/draft.w)])});draft.obj.forEach(o=>cells.push([o.x,o.y]));
+ if(!cells.length)return say('Nháp đang trống. Bấm 📝 Nháp rồi vẽ trước.',3000);
+ brush={type:'stamp',ox:Math.min(...cells.map(c=>c[0])),oy:Math.min(...cells.map(c=>c[1]))};drafting=false;$('draft').classList.remove('on');setMode('paint');$('stamp').classList.add('on');$('sel').textContent='Cọ: nháp';render();say('Chạm vào map để đặt nháp (góc trên trái).',3000)};
+$('size').onclick=()=>{const m=cur(),a=prompt('Cỡ map (ngang x cao, tính bằng ô)',m.w+'x'+m.h);if(!a)return;const q=a.match(/(\d+)\D+(\d+)/);if(!q)return;const w=Math.max(8,Math.min(120,+q[1])),h=Math.max(6,Math.min(40,+q[2]));
+ snap();const n=blank(w,h);n.bg1=m.bg1;n.bg2=m.bg2;n.id=m.id;const dy=h-m.h;
+ for(let l=0;l<2;l++)m.l[l].forEach((k,i)=>{const x=i%m.w,y=Math.floor(i/m.w)+dy;if(k&&x<w&&y>=0)n.l[l][y*w+x]=k});n.obj=m.obj.map(o=>({i:o.i,x:o.x,y:o.y+dy})).filter(o=>o.x<w&&o.y>=0);
+ if(drafting)draft=n;else map=n;render();keep()};
+
+/* lưu trên server */
+let LIST=[];
+async function refresh(){LIST=await rest('maps?select=id,name,active&order=updated_at.desc');const s=$('list');s.innerHTML='';s.add(new Option('Mở map…',''));LIST.forEach(m=>s.add(new Option((m.active?'⭐ ':'')+m.name,m.id)));s.value=''}
+async function save(){const name=$('name').value.trim();if(!name){say('Đặt tên map trước.',2500);return false}
+ const body={name,data:strip(map),updated_at:new Date().toISOString()};if(!map.id)map.id=crypto.randomUUID();
+ await rest('maps?on_conflict=id',{method:'POST',headers:{'Content-Type':'application/json',Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify(Object.assign({id:map.id},body))});
+ keep();await refresh();say('Đã lưu “'+name+'”.',2500);return true}
+const guard=f=>async()=>{try{await f()}catch(e){say('Lỗi: '+e.message,6000)}};
+$('save').onclick=guard(save);
+$('use').onclick=guard(async()=>{if(!confirm('Lưu và chọn map này làm map của server?'))return;if(!(await save()))return;const h={'Content-Type':'application/json',Prefer:'return=minimal'};
+ await rest('maps?active=is.true',{method:'PATCH',headers:h,body:'{"active":false}'});await rest('maps?id=eq.'+map.id,{method:'PATCH',headers:h,body:'{"active":true}'});await refresh();say('Đã chọn. (Game chưa đọc map này, cần cập nhật code game.)',6000)});
+$('list').onchange=guard(async()=>{const id=$('list').value;if(!id)return;const r=await rest('maps?select=*&id=eq.'+id);$('list').value='';if(!r[0])return;snap();map=Object.assign(blank(r[0].data.w,r[0].data.h),r[0].data,{id});$('name').value=r[0].name;drafting=false;$('draft').classList.remove('on');render();keep();palette()});
+$('new').onclick=()=>{if(!confirm('Tạo map trống mới? Map chưa lưu sẽ mất.'))return;map=blank(30,14);$('name').value='';drafting=false;$('draft').classList.remove('on');undo=[];render();keep();palette()};
+$('name').onchange=keep;
+$('up').onclick=()=>$('file').click();
+$('file').onchange=guard(async()=>{const f=[...$('file').files];$('file').value='';if(f.length)await upload(f)});
+$('get').onclick=guard(async()=>{const r=await call('/storage/v1/object/authenticated/game/12sq.js');if(!r.ok)throw Error('Không tải được');const a=document.createElement('a');a.href=URL.createObjectURL(await r.blob());a.download='12sq.js';a.click()});
+
+async function ready(){await loadImages();indexTiles();render();palette()}
+async function start(){$('login').style.display='none';
+ const w=rd(WORK);map=w?Object.assign(blank(w.data.w,w.data.h),w.data,{id:w.id}):blank(30,14);if(w)$('name').value=w.name||'';draft=rd(DR)||blank(12,10);
+ touchMode();render();await ready();await refresh()}
+function needLogin(msg){$('login').style.display='flex';$('le').textContent=msg||''}
+$('go').onclick=async()=>{try{await authReq('password',{email:$('em').value.trim(),password:$('pw').value});await start()}catch(e){needLogin(e.message)}};
+(async()=>{try{CFG=await(await fetch('du-lieu/online.json?t='+Date.now())).json();S=rd(LS);if(!S||!S.rt)return needLogin();await tok();await start()}catch(e){needLogin(e.message)}})();
+</script></body></html>
