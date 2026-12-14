@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#05070d"><meta name="mobile-web-app-capable" content="yes">
+<title>12 Sứ Quân</title>
+<style>html,body{margin:0;height:100%;background:#05070d;overflow:hidden;touch-action:manipulation;-webkit-tap-highlight-color:transparent}#web-end,#web-load{position:fixed;inset:0;z-index:2147482500;background:#05070d;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-family:system-ui,sans-serif;color:#fff}#web-end button,#web-load button{width:min(80vw,320px);padding:15px;border:0;border-radius:16px;background:#3a5f9f;color:#fff;font-size:19px;font-weight:700}#web-end button.o,#web-load button.o{background:#2a3350;font-weight:400}</style></head>
+<body><div id="menu-panel" hidden></div>
+<script>
+window.__OWNER='';
+if(/[?&]logout=1/.test(location.search)){try{localStorage.removeItem('g3d.auth.v1')}catch(e){}}
+window.G={runtime:{peopleV3:{paused:false},keys:{}},data:{schema:2},api:{changed(){},duLieuTong(){return G.data}},ui:{$:id=>document.getElementById(id),build(){}}};
+</script>
+<script src="auth.js"></script>
+<script>
+(function(){
+let K=null;const lk=()=>'g3d.local.'+(window.__authUser?window.__authUser():'');
+const readLocal=()=>{try{return JSON.parse(localStorage.getItem(lk())||'null')}catch(e){return null}};
+const backup=()=>{try{localStorage.setItem(lk(),JSON.stringify({ts:Date.now(),data:G.data}))}catch(e){}};
+function endScreen(){const d=document.createElement('div');d.id='web-end';d.innerHTML='<h2 style="margin:0 0 6px">12 Sứ Quân</h2><button id="we-p">Chơi tiếp</button><button class="o" id="we-o">Đăng xuất / đổi tài khoản</button>';document.body.appendChild(d);
+ d.querySelector('#we-p').onclick=()=>{d.remove();K.openGame()};d.querySelector('#we-o').onclick=()=>window.__authLogout()}
+
+const SIGN={};let signAt=0,FILES=[];
+const norm=u=>typeof u!=='string'||/^([a-z][a-z0-9+.-]*:|\/\/)/i.test(u)?'':u.split(/[?#]/)[0].replace(/^(\.\/)+/,'');
+const rel=u=>{const p=norm(u);return p&&SIGN[p]||null};
+const F0=window.fetch.bind(window);window.fetch=function(u,o){const s=rel(u);return F0(s||u,o)};
+try{const d=Object.getOwnPropertyDescriptor(HTMLImageElement.prototype,'src');Object.defineProperty(HTMLImageElement.prototype,'src',{get:d.get,set(v){const s=rel(v);d.set.call(this,s||v)},configurable:true,enumerable:d.enumerable})}catch(e){}
+function box(msg,btns){const o=document.getElementById('web-load');if(o)o.remove();const d=document.createElement('div');d.id='web-load';const p=document.createElement('div');p.style.cssText='max-width:86vw;text-align:center;line-height:1.5;font-size:17px';p.textContent=msg;d.appendChild(p);
+ (btns||[]).forEach(b=>{const x=document.createElement('button');x.textContent=b[0];if(b[2])x.className='o';x.onclick=b[1];d.appendChild(x)});document.body.appendChild(d)}
+const unbox=()=>{const o=document.getElementById('web-load');if(o)o.remove()};
+async function sb(path,opt){const cfg=window.__authCfg(),tok=await window.__authFresh();opt=opt||{};return F0(cfg.url+'/storage/v1'+path,Object.assign({},opt,{headers:Object.assign({apikey:cfg.key,Authorization:'Bearer '+tok},opt.headers||{})}))}
+async function signAll(){const cfg=window.__authCfg();const r=await sb('/object/sign/game',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({expiresIn:43200,paths:FILES})});if(!r.ok)throw Error('sign '+r.status);
+ const j=await r.json();for(const x of j){if(x&&x.signedURL&&!x.error){const s=x.signedURL;SIGN[x.path]=s.indexOf('/storage/v1')===0?cfg.url+s:cfg.url+'/storage/v1'+s}}signAt=Date.now()}
+async function tryLoad(){
+ box('Đang tải dữ liệu game...');
+ let r;try{r=await sb('/object/authenticated/game/files.json')}catch(e){return 'net'}
+ if(r.status>=500)return 'net';if(!r.ok)return 'denied';
+ try{FILES=await r.json();await signAll();const rc=await F0(SIGN['12sq.js']);if(!rc.ok)return 'net';
+  let code=await rc.text();window.__SIGNREL=u=>rel(u)||u;
+  code=code.replace("const dirUrl=n=>BU[n]||(K.dir||DIRS[0])+n+'.png';","const dirUrl=n=>BU[n]||window.__SIGNREL((K.dir||DIRS[0])+n+'.png');");
+  const s=document.createElement('script');s.textContent=code;document.head.appendChild(s)}catch(e){return 'net'}
+ return G.runtime&&G.runtime.sq12?'ok':'net'}
+function wait(btns,msg){return new Promise(res=>box(msg,btns(res)))}
+async function ensure(){
+ for(;;){const st=await tryLoad();
+  if(st==='ok'){unbox();setInterval(()=>{if(Date.now()-signAt>6*3600*1000)signAll().catch(()=>{})},600000);return true}
+  if(st==='denied'){window.__noSync=true;box('Tài khoản '+(window.__authUser()||'')+' chưa được duyệt. Gửi email này cho chủ game để được cho vào, rồi mở lại.',[['Đăng xuất',()=>window.__authLogout(),1]]);return false}
+  await wait(res=>[['Thử lại',()=>res(1)],['Đăng xuất',()=>window.__authLogout(),1]],'Không tải được dữ liệu game. Kiểm tra mạng rồi thử lại.')}}
+window.__AUTH_BOOT(async function(ap){
+ if(window.parent!==window&&window.__authUser&&window.__authUser()){
+  const APP='https://editor.game3d.local';
+  const owner=await new Promise(res=>{let done=false;const fin=v=>{if(!done){done=true;removeEventListener('message',h);res(v)}};
+   const h=ev=>{const d=ev.data;if(ev.source===parent&&ev.origin===APP&&d&&d.channel==='G3DShell'&&d.kind==='user-ack')fin(!!d.owner)};
+   addEventListener('message',h);try{parent.postMessage({channel:'G3DWeb',kind:'user',email:window.__authUser()},APP)}catch(e){}setTimeout(()=>fin(false),1500)});
+  if(owner){window.__noSync=true;document.body.insertAdjacentHTML('beforeend','<div id="web-end"><h2>Đang mở thư mục máy…</h2></div>');return}
+ }
+ if(!(await ensure()))return;K=G.runtime.sq12;
+ const loc=readLocal();ap();
+ if(loc&&loc.data&&loc.data.schema===2){const ca=window.__cloudAt?Date.parse(window.__cloudAt):0;if(!ca||loc.ts>ca){G.data=loc.data;window.__forcePush=true}}
+ setInterval(backup,15000);addEventListener('pagehide',backup);document.addEventListener('visibilitychange',()=>{if(document.hidden)backup()});
+ let was=false;setInterval(()=>{if(K.open)was=true;else if(was&&!document.getElementById('web-end')){was=false;endScreen()}},600);
+ K.openGame()});
+})();
+</script></body></html>
