@@ -54,7 +54,7 @@ async function ensure(){
   if(st==='ok'){unbox();setInterval(()=>{if(Date.now()-signAt>6*3600*1000)signAll().catch(()=>{})},600000);return true}
   if(st==='denied'){window.__noSync=true;box('Tài khoản '+(window.__authUser()||'')+' chưa được duyệt. Gửi email này cho chủ game để được cho vào, rồi mở lại.',[['Đăng xuất',()=>window.__authLogout(),1]]);return false}
   await wait(res=>[['Thử lại',()=>res(1)],['Đăng xuất',()=>window.__authLogout(),1]],'Không tải được dữ liệu game. Kiểm tra mạng rồi thử lại.')}}
-function editBtn(){if(window.__isAdmin!==true||document.getElementById('g3d-map'))return;const a=document.createElement('a');a.id='g3d-map';a.href='map.html';a.textContent='🗺';a.title='Sửa map';a.style.cssText='position:fixed;left:2px;top:calc(46% + 34px);z-index:2147482000;width:30px;height:30px;border-radius:15px;background:rgba(20,26,41,.75);font-size:17px;line-height:30px;text-align:center;text-decoration:none';document.body.appendChild(a)}
+function editBtn(){if(window.__isAdmin!==true||document.getElementById('g3d-map'))return;const a=document.createElement('a');a.id='g3d-map';a.href='map.html';a.textContent='🗺';a.title='Sửa map';a.style.cssText='position:fixed;right:2px;top:calc(env(safe-area-inset-top,0px) + 44px);z-index:2147482000;width:30px;height:30px;border-radius:15px;background:rgba(20,26,41,.75);font-size:17px;line-height:30px;text-align:center;text-decoration:none';document.body.appendChild(a)}
 window.__AUTH_BOOT(async function(ap){
  if(window.parent!==window&&window.__authUser&&window.__authUser()){
   const APP='https://editor.game3d.local';

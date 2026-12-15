@@ -41,7 +41,7 @@ function gate(run,why){css();const ov=document.createElement('div');ov.id='g3d-a
  $('ga-f').onclick=async()=>{const e=em.value.trim();if(!e)return say('Nhập email trước.');if(!cfg)return say('Chưa cấu hình máy chủ.');try{await api('/auth/v1/recover',{method:'POST',body:JSON.stringify({email:e})});say('Đã gửi email đặt lại mật khẩu (nếu email tồn tại).',1)}catch(x){say(vn(x))}};
  $('ga-go').onclick=async()=>{const e=em.value.trim(),p=pw.value;if(!cfg)return say('Chưa cấu hình máy chủ.');if(!e||!p)return say('Nhập email và mật khẩu.');if(!/^\S+@\S+\.\S+$/.test(e))return say('Email chưa đúng.');
   const b=$('ga-go');b.disabled=true;say('Đang xử lý...',1);
-  try{S=reg?await signUp(e,p):await signIn(e,p);wr(LE,e);if($('ga-k').checked)wr(LS,S);else wr(LS,null);ov.remove();if(isOwner(S.email))mode='local';go(run,false)}
+  try{S=reg?await signUp(e,p):await signIn(e,p);wr(LE,e);if($('ga-k').checked)wr(LS,S);else wr(LS,null);ov.remove();go(run,false)}
   catch(x){S=null;say(vn(x));if(/kết nối/.test(vn(x)))offBtn()}b.disabled=false}};
 window.__authFresh=()=>fresh();window.__authCfg=()=>cfg;
 window.__authLogout=async()=>{try{await push(true)}catch(e){}wr(LS,null);S=null;location.reload()};
@@ -60,7 +60,7 @@ async function go(run,off){let cloud=null,ok=!off&&mode==='cloud';
 window.__AUTH_BOOT=async function(run){
  let c;try{cfg=await loadCfg()}catch(e){return gate(run,'nocfg')}
  S=rd(LS);
- if(S&&S.rt){ if(isOwner(S.email)){mode='local';return go(run,true)}
+ if(S&&S.rt){
   try{await fresh();return go(run,false)}catch(e){if(e.status&&e.status>=400&&e.status<500){S=null;wr(LS,null)}else return go(run,true)}}
  gate(run)};
 })();
