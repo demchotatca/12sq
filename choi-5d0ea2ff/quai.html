@@ -117,7 +117,7 @@ function openBig(i,step){ci=(i+D.length)%D.length;for(var g=0;step&&g<D.length&&
 $('flip').onclick=function(){face=-face};$('slow').onclick=function(){slow=!slow;set(act)};
 $('loop').onclick=function(){loop=!loop;si=0;set(cur.t==='x'?'i0':'idle')};
 $('prev').onclick=function(){openBig(ci-1,-1)};$('next').onclick=function(){openBig(ci+1,1)};
-$('cl').onclick=function(){location.href='index.html'};
+$('cl').onclick=function(){if(top!==window)parent.postMessage({sq:'close'},location.origin);else location.href='index.html'};
 var mcur=null;function openMenu(d){mcur=d;$('mnt').textContent=d.no+'. '+d.n;$('mnh').checked=an(d);$('mn').style.display='flex'}
 $('mn').onclick=function(e){if(e.target===this)this.style.display='none'};$('mnx').onclick=function(){$('mn').style.display='none'};
 $('mnh').onchange=function(){var d=mcur,p=AN.indexOf(d.key);if(this.checked){if(p<0)AN.push(d.key)}else if(p>=0)AN.splice(p,1);lss('sq12.quai.an',JSON.stringify(AN));loc();save()};
