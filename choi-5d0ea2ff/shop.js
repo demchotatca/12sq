@@ -4,7 +4,7 @@ const OWNER='khoapham1891@gmail.com';
 const ST=[['atk','Tấn công'],['def','Phòng thủ'],['hp','Máu'],['jump','Nhảy %'],['lv','Cấp']];
 const CATS=[['all','Tất cả'],['hat','Mũ, tóc'],['cloth','Quần áo'],['weapon','Vũ khí'],['wing','Cánh'],['ring','Nhẫn'],['pet','Thú cưng'],['potion','Thuốc'],['card','Thẻ'],['badge','Huy hiệu'],['other','Khác']];
 const SN={hat:'Mũ',cloth:'Áo',weapon:'Vũ khí',wing:'Cánh',ring:'Nhẫn',misc:'Vật phẩm',pet:'Thú cưng',potion:'Thuốc'};
-let E={},last='',ov=null,mode='shop',cat='all',page=0,q='';
+let NUM={},E={},last='',ov=null,mode='shop',cat='all',page=0,q='';
 const isOwner=()=>window.__isAdmin===true;
 const G12=()=>window.__gx;
 
@@ -105,15 +105,16 @@ function render(){if(!ov)return;const d=G12().sd(),all=entries().filter(x=>mode=
  const s=el('input');s.placeholder='Tìm theo tên hoặc số';s.value=q;s.style.cssText='width:100%;box-sizing:border-box;margin-bottom:8px;user-select:text;-webkit-user-select:text';ov.append(s);
  const g=el('div',null,'grid'),pg=el('div',null,'row');ov.append(g,pg);
  const fill=()=>{g.textContent='';pg.textContent='';const t=q.trim().toLowerCase();
-  const L=all.filter(v=>t?(v.n+' '+v.id).toLowerCase().includes(t):cat==='all'||v.cat===cat),PER=32,N=Math.max(1,Math.ceil(L.length/PER));page=Math.min(page,N-1);
-  for(const v of L.slice(page*PER,(page+1)*PER)){const c=btn('',()=>detail(v.id),'cell');c.dataset.id=v.id;c.append(icon(v,40),el('span',v.n));if(mode==='shop')c.append(el('span','💰'+v.price));c.append(el('i',(mode==='kho'&&v.shop?'🏪':'')+(owned(v)?'✓':'')));g.append(c)}
+  const base=all.filter(v=>cat==='all'||v.cat===cat);NUM={};base.forEach((v,i)=>NUM[v.id]=i+1);
+  const L=t?all.filter(v=>(v.n+' '+v.id).toLowerCase().includes(t)):base,PER=32,N=Math.max(1,Math.ceil(L.length/PER));page=Math.min(page,N-1);
+  for(const v of L.slice(page*PER,(page+1)*PER)){const c=btn('',()=>detail(v.id),'cell');c.dataset.id=v.id;c.append(icon(v,40),el('span',(NUM[v.id]?NUM[v.id]+'. ':'')+v.n));if(mode==='shop')c.append(el('span','💰'+v.price));c.append(el('i',(mode==='kho'&&v.shop?'🏪':'')+(owned(v)?'✓':'')));g.append(c)}
   if(!L.length)g.append(el('div',mode==='shop'?'Chưa có món nào trong cửa hàng.':'Không thấy.'));
   if(N>1)pg.append(btn('‹ Trước',()=>{page=(page+N-1)%N;render()}),el('span',(page+1)+'/'+N),btn('Sau ›',()=>{page=(page+1)%N;render()}))};
  s.oninput=()=>{q=s.value;page=0;fill()};fill()}
 
 function sheet(){closeDl();const o=el('div');o.id='g-dl';const bx=el('div');o.append(bx);o.onclick=e=>{if(e.target===o)closeDl()};document.body.appendChild(o);return bx}
 function detail(id){const x=find(id);if(!x)return;const bx=sheet();
- const h=el('div',null,'row');h.append(icon(x,56),el('b',x.n));bx.append(h);
+ const h=el('div',null,'row');h.append(icon(x,56),el('b',(NUM[id]?NUM[id]+'. ':'')+x.n));bx.append(h);
  let text;if(x.it)text=G12().itDesc(x.it).split('\n').slice(1).filter(l=>!l.startsWith('Giá bán')).join('\n')
  else text='Loại: '+(x.slot==='pet'?'Thú cưng':'Thuốc')+'\n'+(x.desc||(x.slot==='pet'?'Mua về vào chuồng ở cấp 1.':'10 bình thuốc, mỗi bình hồi '+G12().CFG().potion+' máu.'));
  bx.append(el('pre',text),el('div','Giá: '+x.price+' vàng'+(owned(x)?' · Đã có':'')));
@@ -122,6 +123,7 @@ function detail(id){const x=find(id);if(!x)return;const bx=sheet();
   bx.append(btn(x.slot==='potion'?'🎒 Vào hành trang (10 bình)':'🎒 Vào hành trang',()=>{const err=give(x);toast(err||'Đã vào hành trang');render();detail(id)},'on'));
   if(x.it&&owned(x))bx.append(btn('Bỏ khỏi hành trang',()=>{takeOut(x);toast('Đã bỏ ra');render();detail(id)}));
   bx.append(btn(x.shop?'🏪 Gỡ khỏi cửa hàng':'🏪 Đưa vào cửa hàng ('+x.price+' vàng)',async()=>{try{await saveEdit(id,Object.assign({},E[id],{shop:!x.shop,price:x.price}));toast(x.shop?'Đã gỡ':'Đã đưa vào cửa hàng');render();detail(id)}catch(e){toast('Chưa lưu được lên server')}}));
+  bx.append(btn('🏷 Đổi tên',async()=>{const n=prompt('Tên mới',x.n);if(!n||!n.trim()||n.trim()===x.n)return;try{await saveEdit(id,Object.assign({},E[id],{n:n.trim()}));toast('Đã đổi tên');render();detail(id)}catch(e){toast('Chưa lưu được lên server')}}));
   bx.append(btn('✏️ Sửa giá, mô tả, chỉ số',()=>edit(id)))}
  bx.append(btn('Đóng',closeDl))}
 
