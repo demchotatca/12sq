@@ -11,6 +11,8 @@ function get(n){let i=IM[n];if(!i){i=IM[n]=new Image();i.onerror=()=>setTimeout(
 const Y0=8,snapY=y=>y>=400?y:16+32*Math.round((y-16)/32);
 window.__snapY=snapY;window.__MAPS={};
 window.__loadMaps=async function(){try{const c=window.__authCfg(),k=await window.__authFresh();const r=await fetch(c.url+'/rest/v1/maps?select=data&order=updated_at.asc',{headers:{apikey:c.key,Authorization:'Bearer '+k}});if(!r.ok)return;const m={};for(const x of await r.json())if(x.data&&x.data.area)m[x.data.area]=x.data;window.__MAPS=m}catch(e){}};
+try{new BroadcastChannel('sq-maps').onmessage=()=>window.__loadMaps()}catch(e){}
+setInterval(()=>{if(window.__isAdmin===true)window.__loadMaps()},20000);
 window.__mapFix=function(o){if(!window.__MAPS[o.id])return o;o.plats=o.plats.map(p=>[p[0],p[1],snapY(p[2])]);o.ladders=o.ladders.map(l=>({x:l.x,y1:snapY(l.y1),y2:snapY(l.y2)}));o.spawns=o.spawns.map(s=>[s[0],s[1],s[2],snapY(s[3])]);return o};
 function custom(cx,m,camX,camY,vw,vh){const need=new Set();for(const l of m.l)for(const k of l)if(k)need.add(k.split(':')[0]);let ok=true;for(const n of need)if(!get(n))ok=false;if(!ok)return false;
  cx.save();cx.imageSmoothingEnabled=false;[m.bg1,m.bg2,m.bg3].forEach((b,k)=>{const im=b&&get(b);if(!im)return;const par=[.15,.3,.45][k],w=im.width;for(let x=-((camX*par)%w);x<vw;x+=w)cx.drawImage(im,Math.round(x),424-camY-im.height)});cx.restore();
