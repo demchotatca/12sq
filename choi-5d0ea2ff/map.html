@@ -46,7 +46,7 @@ button:disabled{opacity:.35}
 <div class="row"><button id="mode">✏️ Vẽ</button><canvas id="cur" width="36" height="36"></canvas><button id="layerb">Địa hình 2 ▾</button><button id="undo">↶</button><button id="redo">↷</button></div>
 <div id="view"><canvas id="cv"></canvas></div>
 <div id="palwrap">
- <div class="row"><button data-t="tile" class="on">Gạch</button><button data-t="obj">Đồ vật</button><button data-t="bg">Nền</button><select id="sheet"></select></div>
+ <div class="row"><button data-t="tile" class="on">Gạch</button><button data-t="obj">Đồ vật</button><select id="sheet"></select><span style="flex:1;min-width:14px;border-right:2px solid #3a4565;margin-right:8px"></span><button data-t="bg">Nền</button></div>
  <div id="pal"></div>
 </div>
 <input id="name" hidden>
@@ -168,7 +168,7 @@ const lift=e=>{pts.delete(e.pointerId);if(!pts.size){if(painting)keep();painting
 vw.addEventListener('pointerup',lift);vw.addEventListener('pointercancel',lift);
 
 /* bảng chọn */
-function palette(){const p=$('pal');p.innerHTML='';$('sheet').hidden=tab!=='tile';
+function palette(){const p=$('pal');p.innerHTML='';$('sheet').hidden=tab==='bg';
  if(tab==='tile'){const s=$('sheet').value||SHEETS[0],im=IMG[s];if(!im){p.textContent='Chưa có ảnh.';return}
   const cols=Math.floor(im.width/T),G=34,c=document.createElement('canvas'),x=c.getContext('2d');c.width=cols*G;c.height=Math.floor(im.height/T)*G;c.style.width=c.width*1.2+'px';x.imageSmoothingEnabled=false;
   for(const t of CELLS[s]||[]){const px=t.c*G+1,py=t.r*G+1;drawTile(x,t.key,px,py);
@@ -177,7 +177,7 @@ function palette(){const p=$('pal');p.innerHTML='';$('sheet').hidden=tab!=='tile
    if(showNum){x.font='bold 9px sans-serif';x.textBaseline='top';x.fillStyle='rgba(0,0,0,.65)';x.fillRect(px,py,x.measureText(NUM[t.key]).width+3,10);x.fillStyle='#fff';x.fillText(NUM[t.key],px+1,py+1)}}
   c.onclick=e=>{const r=c.getBoundingClientRect(),k=Math.floor((e.clientX-r.left)/r.width*c.width/G),row=Math.floor((e.clientY-r.top)/r.height*c.height/G),t=CELLS[s].find(t=>t.c===k&&t.r===row);if(!t)return;
    brush={type:'tile',key:t.key};picked()};p.appendChild(c)}
- else{const list=tab==='obj'?OBJS:['',...BGS];
+ else{const list=tab==='obj'?OBJS.filter(n=>n!=='100341'):['',...BGS];
   for(const n of list){const d=document.createElement('div');d.className='it'+((brush&&brush.id===n)||(tab==='bg'&&(map['bg'+(bgl+1)]||'')===n)?' on':'');
    if(n&&!IMG[n])continue;if(n){const i=new Image();i.src=URLS[n];d.appendChild(i)}d.appendChild(document.createTextNode(n||'Không nền'));
    d.onclick=()=>{if(tab==='obj'){brush={type:'obj',id:n};picked()}else{snap();map['bg'+(bgl+1)]=n||null;render();keep();palette()}};p.appendChild(d)}}}
