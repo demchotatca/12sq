@@ -13,11 +13,11 @@ window.__snapY=snapY;window.__MAPS={};
 window.__loadMaps=async function(){try{const c=window.__authCfg(),k=await window.__authFresh();const r=await fetch(c.url+'/rest/v1/maps?select=data&order=updated_at.asc',{headers:{apikey:c.key,Authorization:'Bearer '+k}});if(!r.ok)return;const m={};for(const x of await r.json())if(x.data&&x.data.area)m[x.data.area]=x.data;window.__MAPS=m}catch(e){}};
 window.__mapFix=function(o){if(!window.__MAPS[o.id])return o;o.plats=o.plats.map(p=>[p[0],p[1],snapY(p[2])]);o.ladders=o.ladders.map(l=>({x:l.x,y1:snapY(l.y1),y2:snapY(l.y2)}));o.spawns=o.spawns.map(s=>[s[0],s[1],s[2],snapY(s[3])]);return o};
 function custom(cx,m,camX,camY,vw,vh){const need=new Set();for(const l of m.l)for(const k of l)if(k)need.add(k.split(':')[0]);let ok=true;for(const n of need)if(!get(n))ok=false;if(!ok)return false;
- cx.save();cx.imageSmoothingEnabled=false;[m.bg1,m.bg2].forEach((b,k)=>{const im=b&&get(b);if(!im)return;const par=k?.3:.15,w=im.width;for(let x=-((camX*par)%w);x<vw;x+=w)cx.drawImage(im,Math.round(x),424-camY-im.height)});cx.restore();
+ cx.save();cx.imageSmoothingEnabled=false;[m.bg1,m.bg2,m.bg3].forEach((b,k)=>{const im=b&&get(b);if(!im)return;const par=[.15,.3,.45][k],w=im.width;for(let x=-((camX*par)%w);x<vw;x+=w)cx.drawImage(im,Math.round(x),424-camY-im.height)});cx.restore();
  cx.translate(-camX,-camY);cx.save();cx.imageSmoothingEnabled=false;
  const c0=Math.max(0,Math.floor(camX/32)),c1=Math.min(m.w-1,Math.ceil((camX+vw)/32));
  const layer=l=>{for(let r=0;r<m.h;r++)for(let c=c0;c<=c1;c++){const k=m.l[l][r*m.w+c];if(!k)continue;const p=k.split(':'),im=get(p[0]),cols=Math.floor(im.width/32),i=+p[1];cx.drawImage(im,(i%cols)*32,Math.floor(i/cols)*32,32,32,c*32,Y0+r*32,32,32)}};
- layer(0);for(const o of m.obj){const im=get(o.i);if(im)cx.drawImage(im,o.x*32,Y0+(o.y+1)*32-im.height)}layer(1);
+ layer(0);for(const o of m.obj){const im=get(o.i);if(im)cx.drawImage(im,o.x*32,Y0+(o.y+1)*32-im.height)}for(let l=1;l<m.l.length;l++)layer(l);
  cx.restore();return true}
 /* qua cau (zap) doi 3 khung hong-cam-xanh nhu ban goc; bi danh va can giu nhu cu */
 window.__spiritFix=function(code){for(const [a,b] of [["const mv=!a&&!still,f=sp.wk[", "const mv=!a&&!still,cyc=mode!=='bite'&&mode!=='hurt',f=cyc?Math.floor(T/.15)%3:sp.wk["], ["c.rotate(rot);c.scale(sx,sy);", "c.rotate(rot);if(cyc){sx=1;sy=1}c.scale(sx,sy);"], ["phase,'walk',true)", "phase,'hurt',true)"]])code=code.split(a).join(b);return code};

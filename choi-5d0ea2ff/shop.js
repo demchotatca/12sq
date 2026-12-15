@@ -157,6 +157,12 @@ window.__shopFix=function(code){
   .split("function itDesc(i){").join("function itDesc(i){const own=window.__itemDesc&&window.__itemDesc(i);if(own)return own;const t=itDesc0(i).split('\\n');t.splice(1,0,'Loại: '+window.__loai(i)+(i.slot==='misc'?'':' · Cấp '+i.lv));return t.join('\\n')}function itDesc0(i){")
   .split("const fw=Math.floor(im.width/4),fh=im.height;").join("if(it.ride){const w=im.width/8,h=im.height,k=(air?4:0)+Math.floor(T*8)%4;c.save();c.translate(Math.round(x),Math.round(y));c.scale(face<0?-s:s,s);c.drawImage(im,k*w,0,w,h,-({7058:70,7059:106,7060:51,7061:115}[it.g]||w/2),-16,w,h);c.restore();return}const fw=Math.floor(im.width/4),fh=im.height;")
   .split("Math.max(1,it.lv*5)").join("(window.__sell?window.__sell(it):Math.max(1,it.lv*5))")
-  .split("if(d.gotAll!==ITEMS.length&&ITEMS.length){").join("if(0){")};
+  .split("if(d.gotAll!==ITEMS.length&&ITEMS.length){").join("if(0){")
+  /* chi so pet: giap, mau cho chu khi xuat chien; chi mang khi danh */
+  .split("if(pf){atk+=pf.lv*.35;hp+=pf.lv*3}").join("if(pf){atk+=pf.lv*.35;hp+=pf.lv*3}const po=d.petOn!=null&&d.pets&&d.pets[d.petOn];if(po&&po.hg>0){def+=pDef(po);hp+=pHp(po)}")
+  .split("const pPow=p=>Math.round(6+p.lv*2.4+pForm(p)*6);").join("const pPow=p=>Math.round(6+p.lv*2.4+pForm(p)*6);const pDef=p=>Math.round(p.lv*.5+pForm(p)*2);const pHp=p=>p.lv*4;const pCrit=p=>5+pForm(p)*5;")
+  .split("hurt(B.foe,pPow(p)*em,'#ffe27a');say(m.n+' tấn công!')").join("const cr=Math.random()*100<pCrit(p);hurt(B.foe,pPow(p)*em*(cr?1.5:1),'#ffe27a');say(m.n+(cr?' đánh chí mạng!':' tấn công!'))")
+  .split("el('div','Tấn công khi xuất chiến: '+pPow(p)+' (mỗi 2 lượt)'),").join("el('div','Công: '+pPow(p)+' (đánh mỗi 2 lượt) · Chí mạng: '+pCrit(p)+'% (×1,5)'),el('div','Xuất chiến: +'+pDef(p)+' giáp, +'+pHp(p)+' máu cho chủ'),")
+  .split("const fr=stFree(d,cc);\n S4.forEach(").join("box.append(Object.assign(el('div','⚔ Dame '+Math.round(ps.atk)+' · 🛡 Giáp '+Math.round(ps.def)+' · 💨 Né '+Math.round(ps.dodge)+'% · ✨ Chiêu ×'+ps.sdmg.toFixed(2)),{className:'msg'}),Object.assign(el('div','🔥 Nộ: đầy 100 thì đòn đánh ×2'),{className:'msg'}));const fr=stFree(d,cc);\n S4.forEach(")};
 window.__khoBtn=function(){if(!isOwner()||document.getElementById('g-kho'))return;const b=el('button','📦');b.id='g-kho';b.title='Kho vật phẩm';b.style.cssText='position:fixed;left:2px;top:calc(46% + 68px);z-index:2147482000;width:30px;height:30px;border:0;border-radius:15px;background:rgba(20,26,41,.75);font-size:16px;padding:0';b.onclick=()=>{if(G12())open('kho')};document.body.appendChild(b)};
 })();
