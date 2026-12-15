@@ -64,10 +64,6 @@ function sdraw(cv,d,ai,T,face,t){var x=cv.getContext('2d'),W=cv.width,H=cv.heigh
  else if(fx==='hit'){var u=t%900;if(u<300){px+=Math.random()*6-3-face*10*Math.sin(u/300*Math.PI);x.globalAlpha=.6;x.filter='brightness(2)'}}
  else if(fx==='die'){var dp=Math.min(1,t/1300),e=dp<.3?0:1-Math.pow(1-(dp-.3)/.7,3);if(dp<.3&&Math.floor(t/60)%2)x.globalAlpha=.6;x.filter='grayscale(1) brightness('+(1-Math.min(1,dp/.3)*.25)+')';var r=face*e*Math.PI/2*.96;var cy=py-fh*sc/2;x.translate(px,cy+e*(fh-fw)*sc/2);x.rotate(r);x.translate(-px,-cy)}
  x.translate(Math.round(px),Math.round(py));x.scale(face<0?-sc:sc,sc);x.drawImage(im,a[2]+f*fw,a[3],fw,fh,-fw/2,-fh,fw,fh);x.restore()}
-function addFx(d){if(d.t==='cm')return d.x;var x=d.x.slice(),idle=x[0],has={};
- if(d.t==='tm')x.forEach(function(a,i){if(a[0]==='Chiêu 1'){x[i]=a.slice();x[i][0]='Đánh'}});
- x.forEach(function(a){has[a[0]]=1});
- [['Đi','walk'],['Bị đánh','hit'],['Chết','die']].forEach(function(p){if(!has[p[0]]){var a=idle.slice(0,7);a[0]=p[0]+' ✨';a.push(p[1]);x.push(a)}});return x}
 /* t: mili giây tính từ lúc bắt đầu động tác */
 function draw(cv,d,view,act,t,T,face,s){if(d.t==='x')return sdraw(cv,d,+String(act).slice(1)||0,T,face,t);var x=cv.getContext('2d'),W=cv.width,H=cv.height;x.clearRect(0,0,W,H);x.imageSmoothingEnabled=false;x.save();
  var gy=H-22,cx0=W/2;
@@ -132,7 +128,7 @@ function cut(a,r){var c=document.createElement('canvas');c.width=r[2];c.height=r
  D.forEach(function(d){if(d.r)d.img=cut(a,d.r)});for(var k in RECT)SPI[k]=cut(a,RECT[k]);
  var list=await(await fetch('du-lieu/sheet.json?t='+Date.now())).json(),ord={qm:0,tm:1,cm:2};
  list.sort(function(p,q){return ord[p.t]-ord[q.t]});
- addAll(list.map(function(d){return {t:'x',sec:d.t==='cm'?'c':'m',n:d.n,x:addFx(d),key:d.t+':'+d.k}}));
+ addAll(list.map(function(d){return {t:'x',sec:d.t==='cm'?'c':'m',n:d.n,x:d.x,key:d.t+':'+d.k}}));
  var files={};list.forEach(function(d){d.x.forEach(function(a){files[a[1]]=1})});
  API={url:cfg.url,key:cfg.key,at:j.access_token,id:j.user.id};full=true;
  if(AN.length)save();else try{var rw=await(await fetch(cfg.url+'/rest/v1/an_list?select=items',{headers:{apikey:cfg.key,Authorization:'Bearer '+j.access_token}})).json();if(rw[0]){AN=rw[0].items.map(function(o){return o.key});lss('sq12.quai.an',JSON.stringify(AN));loc()}}catch(e){}
