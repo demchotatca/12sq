@@ -1,0 +1,148 @@
+/* Kho vật phẩm (chủ game) và Cửa hàng. Sửa đổi lưu ở bảng item_edits, áp cho mọi người. */
+(function(){
+const OWNER='khoapham1891@gmail.com';
+const ST=[['atk','Tấn công'],['def','Phòng thủ'],['hp','Máu'],['jump','Nhảy %'],['lv','Cấp']];
+const CATS=[['hat','Mũ, tóc'],['cloth','Quần áo'],['weapon','Vũ khí'],['wing','Cánh'],['ring','Nhẫn'],['pet','Thú cưng'],['potion','Thuốc'],['card','Thẻ'],['badge','Huy hiệu'],['other','Khác']];
+const SN={hat:'Mũ',cloth:'Áo',weapon:'Vũ khí',wing:'Cánh',ring:'Nhẫn',misc:'Vật phẩm',pet:'Thú cưng',potion:'Thuốc'};
+let E={},last='',ov=null,mode='shop',cat='hat',page=0,q='';
+const isOwner=()=>String(window.__authUser?window.__authUser():'').toLowerCase()===OWNER;
+const G12=()=>window.__gx;
+
+async function rest(path,opt){const cfg=window.__authCfg(),tok=await window.__authFresh();opt=opt||{};
+ const r=await fetch(cfg.url+'/rest/v1/'+path,Object.assign({},opt,{headers:Object.assign({apikey:cfg.key,Authorization:'Bearer '+tok,'Content-Type':'application/json'},opt.headers||{})}));
+ if(!r.ok)throw Error(r.status);return r}
+
+window.__itemEdits=function(list){for(const i of list){
+  if(!i._b)i._b={n:i.n,lv:i.lv,atk:i.atk,def:i.def,hp:i.hp,jump:i.jump};
+  Object.assign(i,i._b);delete i.desc;delete i.price;
+  const e=E[i.id];if(!e)continue;
+  if(e.n)i.n=e.n;if(e.desc)i.desc=e.desc;if(e.price!=null)i.price=e.price;
+  for(const [k] of ST)if(e[k]!=null)i[k]=e[k]}};
+
+function applyAll(){const g=G12();if(!g)return;window.__itemEdits(g.items());const p=E.potion;g.CFG().potionPrice=p&&p.price!=null?Math.max(1,Math.round(p.price/10)):30}
+
+async function load(){try{const rows=await(await rest('item_edits?select=id,data')).json();const s=JSON.stringify(rows);if(s===last)return false;last=s;E={};for(const r of rows)E[r.id]=r.data||{};applyAll();return true}catch(e){return false}}
+window.__loadEdits=load;
+setInterval(async()=>{if(G12()&&await load()&&ov&&!ov.querySelector('.g-form'))render()},30000);
+
+window.__itemDesc=function(i){if(!i.desc)return null;const s=ST.slice(0,4).filter(([k])=>i[k]).map(([k,n])=>n+' +'+i[k]);
+ return [i.n+' — '+(SN[i.slot]||'Vật phẩm'),i.desc,s.join(' · '),'Giá bán: '+window.__sell(i)+' vàng'].filter(Boolean).join('\n')};
+window.__sell=function(it){const b=Math.max(1,it.lv*5);return it.price!=null?Math.min(b,Math.floor(it.price/2)):b};
+
+/* ---- danh sách: đồ, thuốc, thú ---- */
+function catOf(x){if(x.slot==='misc')return x.n0.startsWith('Thẻ')?'card':x.n0.startsWith('Huy Hiệu')?'badge':'other';return x.slot}
+function entries(){const g=G12(),out=[];
+ for(const i of g.items())out.push({id:i.id,slot:i.slot,n:i.n,n0:(i._b||i).n,lv:i.lv,it:i,price:i.price!=null?i.price:Math.max(10,i.lv*10),desc:i.desc});
+ const mons=g.mons();for(const m of Object.keys(mons)){const e=E['pet:'+m]||{};out.push({id:'pet:'+m,slot:'pet',m,n:e.n||mons[m].n,n0:mons[m].n,price:e.price!=null?e.price:200*(mons[m].tier||1),desc:e.desc})}
+ const p=E.potion||{};out.push({id:'potion',slot:'potion',n:p.n||'Bình máu ×10',n0:'Bình máu ×10',price:p.price!=null?p.price:300,desc:p.desc});
+ for(const x of out){x.shop=(E[x.id]||{}).shop;if(x.shop==null)x.shop=x.id==='potion';x.cat=catOf(x)}
+ return out}
+const find=id=>entries().find(x=>x.id===id);
+const owned=x=>{const d=G12().sd();return x.slot==='pet'?d.pets.some(p=>p.m===x.m):x.slot==='potion'?false:d.inv.includes(x.id)};
+
+function give(x){const g=G12(),d=g.sd();
+ if(x.slot==='potion')d.potions+=10;
+ else if(x.slot==='pet'){if(!g.addPet(x.m))return 'Chuồng thú đã đầy'}
+ else{if(d.inv.includes(x.id))return 'Đã có trong hành trang';d.inv.push(x.id);d.bag=Math.max(d.bag||0,Math.ceil(d.inv.length/6)*6)}
+ g.saveNow();return ''}
+function buy(x){const d=G12().sd();
+ if(x.slot!=='potion'&&owned(x))return toast('Đã có rồi');
+ if(d.gold<x.price)return toast('Chưa đủ vàng');
+ const err=give(x);if(err)return toast(err);
+ d.gold-=x.price;G12().saveNow();toast('Đã mua '+x.n);render()}
+function takeOut(x){const d=G12().sd();d.inv=d.inv.filter(i=>i!==x.id);for(const k in d.chars){const eq=d.chars[k].eq;for(const s in eq)if(eq[s]===x.id)eq[s]=null}G12().saveNow()}
+
+async function saveEdit(id,data){
+ await rest('item_edits?on_conflict=id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({id,data,updated_at:new Date().toISOString()})});
+ E[id]=data;last='';applyAll()}
+async function resetEdit(id){await rest('item_edits?id=eq.'+encodeURIComponent(id),{method:'DELETE'});delete E[id];last='';applyAll()}
+
+/* ---- giao diện ---- */
+const el=(t,txt,cls)=>{const e=document.createElement(t);if(txt!=null)e.textContent=txt;if(cls)e.className=cls;return e};
+const btn=(txt,fn,cls)=>{const b=el('button',txt,cls);b.onclick=fn;return b};
+const CSS=`#g-ov{position:fixed;inset:0;z-index:2147483200;background:#0b0f1a;color:#fff;font:14px system-ui,sans-serif;overflow:auto;padding:8px 8px 40px;touch-action:pan-y}
+#g-ov button,#g-ov input,#g-ov select,#g-ov textarea,#g-dl button,#g-dl input,#g-dl select,#g-dl textarea{font:inherit;color:#fff;background:#252c42;border:1px solid #3a4565;border-radius:10px;padding:9px 10px}
+#g-ov .on,#g-dl .on{background:#4f7fcf}#g-ov .row,#g-dl .row{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0;align-items:center}
+#g-ov .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+#g-ov .cell{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 2px;font-size:11px;line-height:1.2;overflow:hidden;position:relative}
+#g-ov .cell i{position:absolute;top:2px;right:4px;font-style:normal}
+#g-dl{color:#fff;font:14px system-ui,sans-serif;position:fixed;inset:0;z-index:2147483300;background:#000b;display:flex;align-items:center;justify-content:center;padding:10px}
+#g-dl>div{background:#161d30;border:1px solid #3a4565;border-radius:16px;padding:12px;width:min(94vw,420px);max-height:90vh;overflow:auto;display:flex;flex-direction:column;gap:8px}
+#g-dl .g-form{display:flex;flex-direction:column;gap:8px}#g-dl .st{display:flex;gap:6px}#g-dl .st select{flex:1;min-width:0}#g-dl .st input{width:90px}
+#g-dl label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:#9fb0d8}#g-dl pre{white-space:pre-wrap;font:inherit;margin:0;color:#c9d4ee}
+#g-dl input,#g-dl select,#g-dl textarea{width:100%;box-sizing:border-box;user-select:text;-webkit-user-select:text}
+#g-toast{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);z-index:2147483400;background:#000d;color:#fff;padding:9px 14px;border-radius:12px;font:14px system-ui}`;
+function toast(t){const o=document.getElementById('g-toast');if(o)o.remove();const d=el('div',t);d.id='g-toast';document.body.appendChild(d);setTimeout(()=>d.remove(),2200)}
+function icon(x,size){const g=G12();
+ if(x.it)return g.itIcon(x.it,size);
+ if(x.slot==='pet')return g.pCanvas({m:x.m,lv:1,xp:0,hg:100},size,true);
+ const s=el('span','🧪');s.style.fontSize=size*.75+'px';return s}
+
+function close(){if(ov){ov.remove();ov=null}closeDl();const g=G12();if(g)g.updHud()}
+function closeDl(){const d=document.getElementById('g-dl');if(d)d.remove()}
+function open(m){mode=m;page=0;q='';
+ if(!document.getElementById('g-css')){const s=el('style',CSS);s.id='g-css';document.head.appendChild(s)}
+ if(ov)ov.remove();ov=el('div');ov.id='g-ov';document.body.appendChild(ov);
+ if(m==='shop'){const a=entries().filter(x=>x.shop);cat=(CATS.find(c=>a.some(x=>x.cat===c[0]))||CATS[0])[0]}
+ render();load().then(c=>{if(c&&ov)render()})}
+
+function render(){if(!ov)return;const d=G12().sd(),all=entries().filter(x=>mode==='kho'||x.shop);ov.textContent='';
+ const h=el('div',null,'row');h.append(el('b',mode==='kho'?'📦 Kho vật phẩm':'🛒 Cửa hàng'),el('span','💰'+d.gold+' · 🧪'+d.potions));const x=btn('✕ Đóng',close);x.style.marginLeft='auto';h.append(x);ov.append(h);
+ const tabs=el('div',null,'row');for(const [k,n] of CATS){const c=all.filter(v=>v.cat===k).length;if(c)tabs.append(btn(n+' '+c,()=>{cat=k;page=0;render()},cat===k?'on':''))}ov.append(tabs);
+ const s=el('input');s.placeholder='Tìm theo tên hoặc số';s.value=q;s.style.cssText='width:100%;box-sizing:border-box;margin-bottom:8px;user-select:text;-webkit-user-select:text';ov.append(s);
+ const g=el('div',null,'grid'),pg=el('div',null,'row');ov.append(g,pg);
+ const fill=()=>{g.textContent='';pg.textContent='';const t=q.trim().toLowerCase();
+  const L=all.filter(v=>t?(v.n+' '+v.id).toLowerCase().includes(t):v.cat===cat),PER=32,N=Math.max(1,Math.ceil(L.length/PER));page=Math.min(page,N-1);
+  for(const v of L.slice(page*PER,(page+1)*PER)){const c=btn('',()=>detail(v.id),'cell');c.dataset.id=v.id;c.append(icon(v,40),el('span',v.n));if(mode==='shop')c.append(el('span','💰'+v.price));c.append(el('i',(mode==='kho'&&v.shop?'🏪':'')+(owned(v)?'✓':'')));g.append(c)}
+  if(!L.length)g.append(el('div',mode==='shop'?'Chưa có món nào trong cửa hàng.':'Không thấy.'));
+  if(N>1)pg.append(btn('‹ Trước',()=>{page=(page+N-1)%N;render()}),el('span',(page+1)+'/'+N),btn('Sau ›',()=>{page=(page+1)%N;render()}))};
+ s.oninput=()=>{q=s.value;page=0;fill()};fill()}
+
+function sheet(){closeDl();const o=el('div');o.id='g-dl';const bx=el('div');o.append(bx);o.onclick=e=>{if(e.target===o)closeDl()};document.body.appendChild(o);return bx}
+function detail(id){const x=find(id);if(!x)return;const bx=sheet();
+ const h=el('div',null,'row');h.append(icon(x,56),el('b',x.n));bx.append(h);
+ let text;if(x.it){text=G12().itDesc(x.it).split('\n').slice(1).filter(l=>!l.startsWith('Giá bán')).join('\n');text=(SN[x.slot]||'')+(x.slot==='misc'?'':' · Cấp '+x.lv)+'\n'+text}
+ else text=x.desc||(x.slot==='pet'?'Thú cưng. Mua về vào chuồng ở cấp 1.':'10 bình thuốc, mỗi bình hồi '+G12().CFG().potion+' máu.');
+ bx.append(el('pre',text),el('div','Giá: '+x.price+' vàng'+(owned(x)?' · Đã có':'')));
+ if(mode==='shop')bx.append(btn('Mua ('+x.price+' vàng)',()=>{buy(x);closeDl()},'on'));
+ else{
+  bx.append(btn(x.slot==='potion'?'🎒 Vào hành trang (10 bình)':'🎒 Vào hành trang',()=>{const err=give(x);toast(err||'Đã vào hành trang');render();detail(id)},'on'));
+  if(x.it&&owned(x))bx.append(btn('Bỏ khỏi hành trang',()=>{takeOut(x);toast('Đã bỏ ra');render();detail(id)}));
+  bx.append(btn(x.shop?'🏪 Gỡ khỏi cửa hàng':'🏪 Đưa vào cửa hàng ('+x.price+' vàng)',async()=>{try{await saveEdit(id,Object.assign({},E[id],{shop:!x.shop,price:x.price}));toast(x.shop?'Đã gỡ':'Đã đưa vào cửa hàng');render();detail(id)}catch(e){toast('Chưa lưu được lên server')}}));
+  bx.append(btn('✏️ Sửa giá, mô tả, chỉ số',()=>edit(id)))}
+ bx.append(btn('Đóng',closeDl))}
+
+function edit(id){const x=find(id);if(!x)return;const bx=sheet(),f=el('div',null,'g-form');bx.append(el('b','Sửa: '+x.n),f);
+ const field=(label,node)=>{const l=el('label',label);l.append(node);f.append(l);return node};
+ const name=field('Tên',el('input'));name.value=x.n;
+ const price=field(x.slot==='potion'?'Giá 10 bình (vàng)':'Giá bán trong cửa hàng (vàng)',el('input'));price.type='number';price.min=0;price.value=x.price;
+ const desc=field('Mô tả (để trống là dùng mô tả gốc)',el('textarea'));desc.rows=3;desc.value=x.desc||'';
+ const rows=el('div',null,'g-form');
+ const addRow=(k,v)=>{const r=el('div',null,'st'),sel=el('select');for(const [key,n] of ST){const o=el('option',n);o.value=key;sel.append(o)}sel.value=k;const num=el('input');num.type='number';num.value=v;r.append(sel,num,btn('✕',()=>{num.value=0;if(k==='lv')num.value=1;r.hidden=true}));rows.append(r)};
+ if(x.it&&x.slot!=='misc'){f.append(el('b','Chỉ số'),rows);for(const [k] of ST)if(x.it[k])addRow(k,x.it[k]);
+  f.append(btn('+ Thêm chỉ số',()=>{const used=[...rows.querySelectorAll('.st:not([hidden]) select')].map(s=>s.value);addRow((ST.find(s=>!used.includes(s[0]))||ST[0])[0],1)}))}
+ f.append(btn('💾 Lưu lên server',async()=>{
+  const data=Object.assign({},E[id]);delete data.n;delete data.desc;
+  if(name.value.trim()&&name.value.trim()!==x.n0)data.n=name.value.trim();
+  if(desc.value.trim())data.desc=desc.value.trim();
+  data.price=Math.max(0,Math.round(+price.value||0));data.shop=x.shop;
+  for(const r of rows.querySelectorAll('.st')){const k=r.querySelector('select').value;if(r.hidden)data[k]=k==='lv'?1:0}
+  for(const r of rows.querySelectorAll('.st')){if(!r.hidden)data[r.querySelector('select').value]=Math.round(+r.querySelector('input').value||0)}
+  if(data.lv!=null)data.lv=Math.max(1,data.lv);
+  try{await saveEdit(id,data);toast('Đã lưu');render();detail(id)}catch(e){toast('Chưa lưu được lên server')}},'on'));
+ f.append(btn('↺ Về gốc',async()=>{try{await resetEdit(id);toast('Đã về gốc');render();detail(id)}catch(e){toast('Chưa lưu được lên server')}}));
+ f.append(btn('← Quay lại',()=>detail(id)))}
+
+window.__shop=()=>open('shop');
+/* nối vào code game */
+window.__shopFix=function(code){
+ const hook="ITEM={};ITEMS.forEach(i=>ITEM[i.id]=i);",fn="function shopScreen(){";
+ if(!code.includes(hook)||!code.includes(fn))return code;
+ const api="window.__gx={sd:()=>sd(),items:()=>ITEMS,mons:()=>MONS,CFG:()=>CFG,itIcon:(a,b)=>itIcon(a,b),itDesc:i=>itDesc(i),pCanvas:(a,b,c)=>pCanvas(a,b,c),addPet:m=>addPet(m),updHud:()=>{try{if(W)updHud()}catch(e){}},saveNow:()=>{clearTimeout(saveT);flush()}};";
+ return code.split(hook).join(hook+"window.__itemEdits&&window.__itemEdits(ITEMS);")
+  .split(fn).join(api+fn+"if(window.__shop){window.__shop();return}")
+  .split("function itDesc(i){").join("function itDesc(i){const own=window.__itemDesc&&window.__itemDesc(i);if(own)return own;")
+  .split("Math.max(1,it.lv*5)").join("(window.__sell?window.__sell(it):Math.max(1,it.lv*5))")
+  .split("if(d.gotAll!==ITEMS.length&&ITEMS.length){").join("if(0){")};
+window.__khoBtn=function(){if(!isOwner()||document.getElementById('g-kho'))return;const b=el('button','📦');b.id='g-kho';b.title='Kho vật phẩm';b.style.cssText='position:fixed;left:2px;top:calc(46% + 68px);z-index:2147482000;width:30px;height:30px;border:0;border-radius:15px;background:rgba(20,26,41,.75);font-size:16px;padding:0';b.onclick=()=>{if(G12())open('kho')};document.body.appendChild(b)};
+})();
