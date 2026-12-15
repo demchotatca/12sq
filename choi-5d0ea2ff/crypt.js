@@ -4,6 +4,7 @@ window.__sqReady=async function(url,apikey,token){
  const r=await fetch(url+'/rest/v1/khoa_anh?select=k',{headers:{apikey,Authorization:'Bearer '+token}});
  if(!r.ok)throw Error('Không lấy được khoá ('+r.status+')');
  const rows=await r.json();if(rows[0])await (await caches.open('sq-key')).put('k',new Response(rows[0].k));
+ try{const q=await fetch(url+'/rest/v1/admin_emails?select=email',{headers:{apikey:apikey,Authorization:'Bearer '+token}});window.__isAdmin=q.ok&&(await q.json()).length>0}catch(e){window.__isAdmin=false}
  await navigator.serviceWorker.register('sw.js');await navigator.serviceWorker.ready;
  if(!navigator.serviceWorker.controller){
   await new Promise(res=>{navigator.serviceWorker.addEventListener('controllerchange',res,{once:true});setTimeout(res,4000)});

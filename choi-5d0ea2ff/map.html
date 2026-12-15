@@ -260,7 +260,7 @@ $('up').onclick=()=>$('file').click();
 $('file').onchange=guard(async()=>{const f=[...$('file').files];$('file').value='';if(f.length)await upload(f)});
 $('get').onclick=guard(async()=>{const r=await call('/storage/v1/object/authenticated/game/12sq.js');if(!r.ok)throw Error('Không tải được');const a=document.createElement('a');a.href=URL.createObjectURL(await r.blob());a.download='12sq.js';a.click()});
 
-async function ready(){await window.__sqReady(CFG.url,CFG.key,await tok());await loadImages();indexTiles();render();palette();drawKho()}
+async function ready(){await window.__sqReady(CFG.url,CFG.key,await tok());if(window.__isAdmin!==true){location.href='index.html';return}await loadImages();indexTiles();render();palette();drawKho()}
 async function start(){$('login').style.display='none';
  const s=$('area');s.innerHTML='';s.add(new Option('Khu khác…',''));AREAS.forEach((a,i)=>s.add(new Option((i+1)+'. '+a.name,a.id)));
  const w=rd(WORK),old=w&&(w.data.area||w.data.obj.length||w.data.l.some(l=>l.some(Boolean)));

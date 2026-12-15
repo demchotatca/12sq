@@ -5,7 +5,7 @@ const ST=[['atk','Tấn công'],['def','Phòng thủ'],['hp','Máu'],['jump','Nh
 const CATS=[['all','Tất cả'],['hat','Mũ, tóc'],['cloth','Quần áo'],['weapon','Vũ khí'],['wing','Cánh'],['ring','Nhẫn'],['pet','Thú cưng'],['potion','Thuốc'],['card','Thẻ'],['badge','Huy hiệu'],['other','Khác']];
 const SN={hat:'Mũ',cloth:'Áo',weapon:'Vũ khí',wing:'Cánh',ring:'Nhẫn',misc:'Vật phẩm',pet:'Thú cưng',potion:'Thuốc'};
 let E={},last='',ov=null,mode='shop',cat='all',page=0,q='';
-const isOwner=()=>String(window.__authUser?window.__authUser():'').toLowerCase()===OWNER;
+const isOwner=()=>window.__isAdmin===true;
 const G12=()=>window.__gx;
 
 async function rest(path,opt){const cfg=window.__authCfg(),tok=await window.__authFresh();opt=opt||{};
@@ -158,6 +158,9 @@ window.__shopFix=function(code){
   .split("const fw=Math.floor(im.width/4),fh=im.height;").join("if(it.ride){const w=im.width/8,h=im.height,k=(air?4:0)+Math.floor(T*8)%4;c.save();c.translate(Math.round(x),Math.round(y));c.scale(face<0?-s:s,s);c.drawImage(im,k*w,0,w,h,-({7058:70,7059:106,7060:51,7061:115}[it.g]||w/2),-16,w,h);c.restore();return}const fw=Math.floor(im.width/4),fh=im.height;")
   .split("Math.max(1,it.lv*5)").join("(window.__sell?window.__sell(it):Math.max(1,it.lv*5))")
   .split("if(d.gotAll!==ITEMS.length&&ITEMS.length){").join("if(0){")
+  .split("{t:'🛠 Tool',sub:1,fn:tool},").join("...(window.__isAdmin===true?[{t:'🛠 Tool',sub:1,fn:tool}]:[]),")
+  .split(",{t:'🛠 Tool',sub:1,fn:tool}])").join(",...(window.__isAdmin===true?[{t:'🛠 Tool',sub:1,fn:tool}]:[])])")
+  .split("function sd(){let d=G.data.sq12;if(!d)d=G.data.sq12=fresh();").join("function sd(){let d=G.data.sq12;if(!d)d=G.data.sq12=fresh();if(window.__isAdmin===false&&!d.itemReset&&DB&&DB.start){d.itemReset=1;d.inv=DB.start.inv.slice();for(const k of Object.keys(d.chars||{}))d.chars[k].eq=Object.assign({},DB.start.eq)}")
   /* chi so pet: giap, mau cho chu khi xuat chien; chi mang khi danh */
   .split("if(pf){atk+=pf.lv*.35;hp+=pf.lv*3}").join("if(pf){atk+=pf.lv*.35;hp+=pf.lv*3}const po=d.petOn!=null&&d.pets&&d.pets[d.petOn];if(po&&po.hg>0){def+=pDef(po);hp+=pHp(po)}")
   .split("const pPow=p=>Math.round(6+p.lv*2.4+pForm(p)*6);").join("const pPow=p=>Math.round(6+p.lv*2.4+pForm(p)*6);const pDef=p=>Math.round(p.lv*.5+pForm(p)*2);const pHp=p=>p.lv*4;const pCrit=p=>5+pForm(p)*5;")
