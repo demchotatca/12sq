@@ -4,6 +4,7 @@ body{margin:0;background:#0b0f1a;color:#fff;font:14px system-ui,sans-serif;paddi
 h2{font-size:17px;margin:14px 2px 8px}
 .g{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .c{background:#161d30;border:1px solid #2a3350;border-radius:14px;padding:6px;text-align:center;color:#fff;font:inherit;min-width:0}
+.o{display:flex;flex-direction:column;gap:4px;min-width:0}.o .an{padding:6px;border:1px solid #3a4565;border-radius:10px;background:#252c42;color:#c9d4ee;font:inherit}.top button{padding:8px 10px;border:1px solid #3a4565;border-radius:10px;background:#252c42;color:#fff;font:inherit;margin:0 4px 4px 0}
 .c canvas{width:100%;height:auto;display:block;image-rendering:pixelated}
 .c b{color:#8fb6ff;margin-right:4px}
 #big{position:fixed;inset:0;background:#05070df5;display:none;flex-direction:column;align-items:center;gap:10px;padding:10px;z-index:5;overflow:auto}
@@ -13,7 +14,7 @@ h2{font-size:17px;margin:14px 2px 8px}
 .r button{flex:1 1 30%;padding:12px 6px;border:1px solid #3a4565;border-radius:12px;background:#252c42;color:#fff;font:inherit}
 .r button.on{background:#4f7fcf}
 </style></head><body>
-<p style="margin:12px 2px"><a style="color:#8fb6ff" href="map.html">← Sửa map</a> · <a style="color:#8fb6ff" href="index.html">Vào game</a> <span id="st"></span></p><h2>Quái</h2><div class="g" id="m"></div><h2>NPC và sứ quân</h2><div class="g" id="c"></div><h2>Tinh linh (hình quái chạy ngoài map)</h2><div class="g" id="s"></div>
+<p style="margin:12px 2px"><a style="color:#8fb6ff" href="map.html">← Sửa map</a> · <a style="color:#8fb6ff" href="index.html">Vào game</a> <span id="st"></span></p><div class="top"><button id="seeAn"></button><button id="copyAn">Chép danh sách ẩn</button></div><h2>Quái</h2><div class="g" id="m"></div><h2>NPC và sứ quân</h2><div class="g" id="c"></div><h2>Tinh linh (hình quái chạy ngoài map)</h2><div class="g" id="s"></div>
 <div id="big"><h2 id="bn"></h2><canvas id="bc" width="240" height="180"></canvas>
 <div class="r" id="views"></div><div class="r" id="acts"></div>
 <div class="r"><button id="flip">↔ Đổi hướng</button><button id="slow">🐢 Chậm</button><button id="loop">🔁 Lặp</button><button id="prev">‹ Trước</button><button id="x">Đóng</button><button id="next">Sau ›</button></div></div>
@@ -51,8 +52,13 @@ var ACTS={mb:[['idle','Đứng thở'],['atk','Tấn công'],['hit','Bị đánh
  cw:[['idle','Đứng'],['walk','Đi'],['atk','Chém'],['climb','Leo thang']],
  sw:[['idle','Đứng'],['walk','Đi'],['bite','Cắn'],['hit','Bị đánh'],['die','Chết']]};
 function ready(d){return !!d.img}
+var SH={},AN=[];try{AN=JSON.parse(lsg('sq12.quai.an'))||[]}catch(e){}
+var showAn=false;
+function sdraw(cv,d,ai,T,face){var x=cv.getContext('2d'),W=cv.width,H=cv.height,a=d.x[ai]||d.x[0],im=SH[a[1]];x.clearRect(0,0,W,H);if(!im)return;x.imageSmoothingEnabled=false;
+ var k=a[6]||1,fw=a[4]/k,fh=a[5],sc=Math.min(3,(W-4)/fw,(H-16)/fh),f=Math.floor(T*(a[0]==='Đứng'?3:8))%k;
+ x.save();x.translate(W/2,H-8);x.scale(face<0?-sc:sc,sc);x.drawImage(im,a[2]+f*fw,a[3],fw,fh,-fw/2,-fh,fw,fh);x.restore()}
 /* t: mili giây tính từ lúc bắt đầu động tác */
-function draw(cv,d,view,act,t,T,face,s){var x=cv.getContext('2d'),W=cv.width,H=cv.height;x.clearRect(0,0,W,H);x.imageSmoothingEnabled=false;x.save();
+function draw(cv,d,view,act,t,T,face,s){if(d.t==='x')return sdraw(cv,d,+String(act).slice(1)||0,T,face);var x=cv.getContext('2d'),W=cv.width,H=cv.height;x.clearRect(0,0,W,H);x.imageSmoothingEnabled=false;x.save();
  var gy=H-22,cx0=W/2;
  x.fillStyle='rgba(0,0,0,.3)';x.beginPath();x.ellipse(cx0,gy,14*s,4,0,0,6.283);x.fill();
  if(view==='w'&&d.t!=='c'){
@@ -72,26 +78,36 @@ function draw(cv,d,view,act,t,T,face,s){var x=cv.getContext('2d'),W=cv.width,H=c
  x.restore()}
 function fit(d,view){if(view==='w'&&d.t!=='c')return 1.8;if(d.t==='c')return 1.5;return Math.min(2,190/d.cw,140/d.ch)}
 var vis=new Set(),io=new IntersectionObserver(function(es){es.forEach(function(e){e.isIntersecting?vis.add(e.target.d):vis.delete(e.target.d)})});
-D.forEach(function(d,i){var el=document.createElement('button');el.className='c';var c=document.createElement('canvas');c.width=130;c.height=120;el.appendChild(c);
+function card(d,i){var box=document.createElement('div');box.className='o';var el=document.createElement('button');el.className='c';var c=document.createElement('canvas');c.width=130;c.height=120;el.appendChild(c);
  var n=document.createElement('div'),b=document.createElement('b');b.textContent=(i+1)+'.';n.appendChild(b);n.appendChild(document.createTextNode(d.n));el.appendChild(n);
- d.cv=c;el.d=d;el.onclick=function(){openBig(i)};document.getElementById(d.t).appendChild(el);io.observe(el)});
+ var h=document.createElement('button');h.className='an';h.onclick=function(){var p=AN.indexOf(d.key);p<0?AN.push(d.key):AN.splice(p,1);lss('sq12.quai.an',JSON.stringify(AN));loc()};
+ d.cv=c;d.box=box;d.hb=h;el.d=d;el.onclick=function(){openBig(i)};box.appendChild(el);box.appendChild(h);document.getElementById(d.sec||d.t).appendChild(box);io.observe(el)}
+function an(d){return AN.indexOf(d.key)>=0}
+function loc(){D.forEach(function(d){d.box.style.display=an(d)===showAn?'':'none';d.hb.textContent=an(d)?'Hiện lại':'Ẩn'});
+ document.getElementById('seeAn').textContent=showAn?'← Quay lại':'Xem đã ẩn ('+AN.length+')'}
+function addAll(list){var from=D.length;list.forEach(function(d){D.push(d)});D.slice(from).forEach(function(d,j){card(d,from+j)});loc()}
+D.forEach(function(d,i){d.key=d.t+':'+(d.id||d.n);card(d,i)});loc();
+document.getElementById('seeAn').onclick=function(){showAn=!showAn;loc();scrollTo(0,0)};
+document.getElementById('copyAn').onclick=function(){var t=D.map(function(d,i){return an(d)?(i+1)+'. '+d.n:null}).filter(Boolean).join('\n')||'(chưa ẩn con nào)';var btn=this;
+ (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){btn.textContent='Đã chép'},function(){prompt('Chép danh sách:',t)})};
 var $=function(i){return document.getElementById(i)},cur=null,ci=0,view='b',act='idle',t0=0,face=1,loop=false,slow=false,si=0;
 function key(){return cur.t+view}
 function dur(a){return a==='idle'||a==='walk'||a==='climb'?1600:a==='atk'?(view==='b'?700:1400):a==='bite'?1800:a==='hit'?1000:2300}
 function mark(){document.querySelectorAll('#acts button').forEach(function(b){b.classList.toggle('on',b.dataset.a===act)});document.querySelectorAll('#views button').forEach(function(b){b.classList.toggle('on',b.dataset.v===view)});$('loop').classList.toggle('on',loop);$('slow').classList.toggle('on',slow)}
 function set(a){act=a;t0=performance.now();mark()}
-function build(){var vs=cur.t==='s'?['w']:['b','w'];$('views').innerHTML='';vs.forEach(function(v){var b=document.createElement('button');b.dataset.v=v;b.textContent=VIEW[v];b.onclick=function(){view=v;build()};$('views').appendChild(b)});
+function build(){if(cur.t==='x'){$('views').innerHTML='';$('acts').innerHTML='';cur.x.forEach(function(a,i){var b=document.createElement('button');b.dataset.a='i'+i;b.textContent=a[0];b.onclick=function(){loop=false;set('i'+i)};$('acts').appendChild(b)});si=0;set('i0');return}
+ var vs=cur.t==='s'?['w']:['b','w'];$('views').innerHTML='';vs.forEach(function(v){var b=document.createElement('button');b.dataset.v=v;b.textContent=VIEW[v];b.onclick=function(){view=v;build()};$('views').appendChild(b)});
  var k=cur.t==='c'?'c'+view:(view==='w'?'sw':'mb');$('acts').innerHTML='';ACTS[k].forEach(function(p){var b=document.createElement('button');b.dataset.a=p[0];b.textContent=p[1];b.onclick=function(){loop=false;set(p[0])};$('acts').appendChild(b)});si=0;set('idle')}
-function openBig(i){ci=(i+D.length)%D.length;cur=D[ci];view=cur.t==='s'?'w':'b';$('bn').textContent=(ci+1)+'. '+cur.n;$('big').style.display='flex';build()}
+function openBig(i,step){ci=(i+D.length)%D.length;for(var g=0;step&&g<D.length&&an(D[ci])!==showAn;g++)ci=(ci+step+D.length)%D.length;cur=D[ci];view=cur.t==='s'?'w':'b';$('bn').textContent=(ci+1)+'. '+cur.n;$('big').style.display='flex';build()}
 $('flip').onclick=function(){face=-face};$('slow').onclick=function(){slow=!slow;set(act)};
-$('loop').onclick=function(){loop=!loop;si=0;set('idle')};
-$('prev').onclick=function(){openBig(ci-1)};$('next').onclick=function(){openBig(ci+1)};
+$('loop').onclick=function(){loop=!loop;si=0;set(cur.t==='x'?'i0':'idle')};
+$('prev').onclick=function(){openBig(ci-1,-1)};$('next').onclick=function(){openBig(ci+1,1)};
 $('x').onclick=function(){$('big').style.display='none';cur=null;loop=false};
 function tick(now){if(cur){var sp=slow?.3:1,t=(now-t0)*sp;
-  if(loop&&t>dur(act)){var list=[].map.call(document.querySelectorAll('#acts button'),function(b){return b.dataset.a});si=(si+1)%list.length;set(list[si]);t=0}
+  if(loop&&t>(cur.t==='x'?2000:dur(act))){var list=[].map.call(document.querySelectorAll('#acts button'),function(b){return b.dataset.a});si=(si+1)%list.length;set(list[si]);t=0}
   else if(!loop&&(act==='atk'||act==='hit'||act==='die'||act==='bite')&&t>dur(act)){set('idle');t=0}
   draw($('bc'),cur,view,act,Math.max(0,t),now*sp/1000,face,fit(cur,view))}
- else vis.forEach(function(d){var v=d.t==='s'?'w':'b';draw(d.cv,d,v,'idle',0,now/1000,1,d.t==='s'?1.5:d.t==='c'?1.3:Math.min(1.8,120/d.cw,90/d.ch))});
+ else vis.forEach(function(d){if(d.t==='x')return sdraw(d.cv,d,0,now/1000,1);var v=d.t==='s'?'w':'b';draw(d.cv,d,v,'idle',0,now/1000,1,d.t==='s'?1.5:d.t==='c'?1.3:Math.min(1.8,120/d.cw,90/d.ch))});
  requestAnimationFrame(tick)}
 requestAnimationFrame(tick);
 function cut(a,r){var c=document.createElement('canvas');c.width=r[2];c.height=r[3];c.getContext('2d').drawImage(a,r[0],r[1],r[2],r[3],0,0,r[2],r[3]);return c}
@@ -102,6 +118,12 @@ function cut(a,r){var c=document.createElement('canvas');c.width=r[2];c.height=r
  if(!j.ok){location.href='map.html';return}j=await j.json();localStorage.setItem('g3d.auth.v1',JSON.stringify({at:j.access_token,rt:j.refresh_token,exp:Date.now()+(j.expires_in||3600)*1000-30000,id:j.user.id,email:j.user.email}));
  var r=await fetch(cfg.url+'/storage/v1/object/authenticated/game/anh/anh12sq1/pack/common.png',{headers:{apikey:cfg.key,Authorization:'Bearer '+j.access_token}});if(!r.ok)throw Error(r.status);
  var b=await r.blob(),a=new Image();a.src=URL.createObjectURL(b);await a.decode();
- D.forEach(function(d){if(d.r)d.img=cut(a,d.r)});for(var k in RECT)SPI[k]=cut(a,RECT[k]);st.textContent=''}catch(e){st.textContent='Lỗi tải ảnh: '+e.message}})();
+ D.forEach(function(d){if(d.r)d.img=cut(a,d.r)});for(var k in RECT)SPI[k]=cut(a,RECT[k]);
+ var list=await(await fetch('du-lieu/sheet.json?t='+Date.now())).json(),ord={qm:0,tm:1,cm:2};
+ list.sort(function(p,q){return ord[p.t]-ord[q.t]});
+ addAll(list.map(function(d){return {t:'x',sec:d.t==='cm'?'c':'m',n:d.n,x:d.x,key:d.t+':'+d.k}}));
+ var files={};list.forEach(function(d){d.x.forEach(function(a){files[a[1]]=1})});
+ for(var f in files){st.textContent='Đang tải '+f+'…';var rr=await fetch(cfg.url+'/storage/v1/object/authenticated/game/anh/anh12sq1/gop/'+f,{headers:{apikey:cfg.key,Authorization:'Bearer '+j.access_token}});if(!rr.ok)throw Error(f+' '+rr.status);var im=new Image();im.src=URL.createObjectURL(await rr.blob());await im.decode();SH[f]=im}
+ st.textContent=''}catch(e){st.textContent='Lỗi tải ảnh: '+e.message}})();
 addEventListener('load',function(){scrollTo(0,+lsg(KY)||0);var h;addEventListener('scroll',function(){clearTimeout(h);h=setTimeout(function(){lss(KY,scrollY)},200)})});
 </script></body></html>
