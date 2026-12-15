@@ -46,7 +46,7 @@ canvas{display:block;image-rendering:pixelated}
 </div>
 <div id="msg"></div>
 <div id="login"><b>Đăng nhập (chỉ chủ game)</b><input id="em" type="email" placeholder="Email"><input id="pw" type="password" placeholder="Mật khẩu"><button id="go">Đăng nhập</button><span id="le"></span></div>
-<script src="theme.js"></script><script src="areas.js"></script>
+<script src="theme.js"></script><script src="crypt.js"></script><script src="areas.js"></script>
 <script>
 'use strict';
 const T=32,LS='g3d.auth.v1',WORK='g3d.map.work',DR='g3d.map.draft',DIR='anh/anh12sq1/diahinh/';
@@ -224,7 +224,7 @@ $('up').onclick=()=>$('file').click();
 $('file').onchange=guard(async()=>{const f=[...$('file').files];$('file').value='';if(f.length)await upload(f)});
 $('get').onclick=guard(async()=>{const r=await call('/storage/v1/object/authenticated/game/12sq.js');if(!r.ok)throw Error('Không tải được');const a=document.createElement('a');a.href=URL.createObjectURL(await r.blob());a.download='12sq.js';a.click()});
 
-async function ready(){await loadImages();indexTiles();render();palette()}
+async function ready(){await window.__sqReady(CFG.url,CFG.key,await tok());await loadImages();indexTiles();render();palette()}
 async function start(){$('login').style.display='none';
  const s=$('area');s.innerHTML='';s.add(new Option('Khu khác…',''));AREAS.forEach((a,i)=>s.add(new Option((i+1)+'. '+a.name,a.id)));
  const w=rd(WORK),old=w&&(w.data.area||w.data.obj.length||w.data.l.some(l=>l.some(Boolean)));

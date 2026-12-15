@@ -12,9 +12,20 @@ async function rest(path,opt){const cfg=window.__authCfg(),tok=await window.__au
  const r=await fetch(cfg.url+'/rest/v1/'+path,Object.assign({},opt,{headers:Object.assign({apikey:cfg.key,Authorization:'Bearer '+tok,'Content-Type':'application/json'},opt.headers||{})}));
  if(!r.ok)throw Error(r.status);return r}
 
-window.__itemEdits=function(list){for(const i of list){
+/* Một số icon trước đây xếp nhầm vào "Thẻ/Khác": thật ra là nhẫn, cánh, đồ phi hành (mã món giữ nguyên) */
+const RING={1216:'Lông Phượng',1217:'Cổ Thần',1218:'Huyết Châu',1219:'Quỷ Vương',1220:'Kiếm Khách',1221:'Băng Nữ',1222:'Hỏa Quyền',1223:'Kim Cương',1224:'Hầu Vương',1225:'Dạ Hành',1280:'Sư Vương',1281:'Ẩn Giả',1282:'Thiền Sư',1283:'Hỏa Nữ'};
+const WING={1300:['Cánh Bạch Vũ',40,6,4,90,18],1301:['Cánh Long Thần',45,8,5,120,20]};
+const RIDE={7058:['Cân Đẩu Vân',30,4,2,60,20],7059:['Phi Kiếm Băng',35,8,2,60,18],7060:['Phong Hỏa Luân',40,10,2,70,18],7061:['Lá Phỉ Thúy',25,3,5,120,16]};
+const CARD={2079:'Thẻ Chân Dung 1',2089:'Thẻ Chân Dung 2',2099:'Thẻ Chân Dung 3',2109:'Thẻ Chân Dung 4',1400:'Ấn Huyết Ma'};
+function fix(i){if(i._f)return;i._f=1;const g=i.g,set=(slot,n,lv,atk,def,hp,jump,d)=>Object.assign(i,{slot,n,lv,atk,def,hp,jump,fdesc:d});
+ if(RING[g]){const k=Object.keys(RING).indexOf(String(g));set('ring','Nhẫn '+RING[g],40+k,8+(k>>1),4+(k>>2),240+k*20,0,'Chiếc nhẫn mang linh khí '+RING[g]+'.')}
+ else if(WING[g]){const w=WING[g];set('wing',w[0],w[1],w[2],w[3],w[4],w[5],'Đôi cánh quý, đeo vào lưng.')}
+ else if(RIDE[g]){const w=RIDE[g];set('wing',w[0],w[1],w[2],w[3],w[4],w[5],'Đồ phi hành, mặc ở ô Cánh, đứng lên để bay.');i.ride=1}
+ else if(CARD[g])i.n=CARD[g]}
+
+window.__itemEdits=function(list){for(const i of list){fix(i);
   if(!i._b)i._b={n:i.n,lv:i.lv,atk:i.atk,def:i.def,hp:i.hp,jump:i.jump};
-  Object.assign(i,i._b);delete i.desc;delete i.price;
+  Object.assign(i,i._b);delete i.desc;delete i.price;if(i.fdesc)i.desc=i.fdesc;
   const e=E[i.id];if(!e)continue;
   if(e.n)i.n=e.n;if(e.desc)i.desc=e.desc;if(e.price!=null)i.price=e.price;
   for(const [k] of ST)if(e[k]!=null)i[k]=e[k]}};
@@ -25,8 +36,10 @@ async function load(){try{const rows=await(await rest('item_edits?select=id,data
 window.__loadEdits=load;
 setInterval(async()=>{if(G12()&&await load()&&ov&&!ov.querySelector('.g-form'))render()},30000);
 
+const loai=i=>i.ride?'Cánh (phi hành)':i.slot==='misc'?(i.n.startsWith('Thẻ')?'Thẻ':i.n.startsWith('Huy Hiệu')?'Huy hiệu':'Vật phẩm'):i.slot==='hat'?'Mũ, tóc':i.slot==='cloth'?'Quần áo':SN[i.slot];
+window.__loai=loai;
 window.__itemDesc=function(i){if(!i.desc)return null;const s=ST.slice(0,4).filter(([k])=>i[k]).map(([k,n])=>n+' +'+i[k]);
- return [i.n+' — '+(SN[i.slot]||'Vật phẩm'),i.desc,s.join(' · '),'Giá bán: '+window.__sell(i)+' vàng'].filter(Boolean).join('\n')};
+ return [i.n+' — '+loai(i),'Loại: '+loai(i)+' · Cấp '+i.lv,i.desc,s.join(' · '),'Giá bán: '+window.__sell(i)+' vàng'].filter(Boolean).join('\n')};
 window.__sell=function(it){const b=Math.max(1,it.lv*5);return it.price!=null?Math.min(b,Math.floor(it.price/2)):b};
 
 /* ---- danh sách: đồ, thuốc, thú ---- */
@@ -101,8 +114,8 @@ function render(){if(!ov)return;const d=G12().sd(),all=entries().filter(x=>mode=
 function sheet(){closeDl();const o=el('div');o.id='g-dl';const bx=el('div');o.append(bx);o.onclick=e=>{if(e.target===o)closeDl()};document.body.appendChild(o);return bx}
 function detail(id){const x=find(id);if(!x)return;const bx=sheet();
  const h=el('div',null,'row');h.append(icon(x,56),el('b',x.n));bx.append(h);
- let text;if(x.it){text=G12().itDesc(x.it).split('\n').slice(1).filter(l=>!l.startsWith('Giá bán')).join('\n');text=(SN[x.slot]||'')+(x.slot==='misc'?'':' · Cấp '+x.lv)+'\n'+text}
- else text=x.desc||(x.slot==='pet'?'Thú cưng. Mua về vào chuồng ở cấp 1.':'10 bình thuốc, mỗi bình hồi '+G12().CFG().potion+' máu.');
+ let text;if(x.it)text=G12().itDesc(x.it).split('\n').slice(1).filter(l=>!l.startsWith('Giá bán')).join('\n')
+ else text='Loại: '+(x.slot==='pet'?'Thú cưng':'Thuốc')+'\n'+(x.desc||(x.slot==='pet'?'Mua về vào chuồng ở cấp 1.':'10 bình thuốc, mỗi bình hồi '+G12().CFG().potion+' máu.'));
  bx.append(el('pre',text),el('div','Giá: '+x.price+' vàng'+(owned(x)?' · Đã có':'')));
  if(mode==='shop')bx.append(btn('Mua ('+x.price+' vàng)',()=>{buy(x);closeDl()},'on'));
  else{
@@ -141,7 +154,8 @@ window.__shopFix=function(code){
  const api="window.__gx={sd:()=>sd(),items:()=>ITEMS,mons:()=>MONS,CFG:()=>CFG,itIcon:(a,b)=>itIcon(a,b),itDesc:i=>itDesc(i),pCanvas:(a,b,c)=>pCanvas(a,b,c),addPet:m=>addPet(m),updHud:()=>{try{if(W)updHud()}catch(e){}},saveNow:()=>{clearTimeout(saveT);flush()}};";
  return code.split(hook).join(hook+"window.__itemEdits&&window.__itemEdits(ITEMS);")
   .split(fn).join(api+fn+"if(window.__shop){window.__shop();return}")
-  .split("function itDesc(i){").join("function itDesc(i){const own=window.__itemDesc&&window.__itemDesc(i);if(own)return own;")
+  .split("function itDesc(i){").join("function itDesc(i){const own=window.__itemDesc&&window.__itemDesc(i);if(own)return own;const t=itDesc0(i).split('\\n');t.splice(1,0,'Loại: '+window.__loai(i)+(i.slot==='misc'?'':' · Cấp '+i.lv));return t.join('\\n')}function itDesc0(i){")
+  .split("const fw=Math.floor(im.width/4),fh=im.height;").join("if(it.ride){const w=im.width/8,h=im.height,k=(air?4:0)+Math.floor(T*8)%4;c.save();c.translate(Math.round(x),Math.round(y));c.scale(face<0?-s:s,s);c.drawImage(im,k*w,0,w,h,-({7058:70,7059:106,7060:51,7061:115}[it.g]||w/2),-16,w,h);c.restore();return}const fw=Math.floor(im.width/4),fh=im.height;")
   .split("Math.max(1,it.lv*5)").join("(window.__sell?window.__sell(it):Math.max(1,it.lv*5))")
   .split("if(d.gotAll!==ITEMS.length&&ITEMS.length){").join("if(0){")};
 window.__khoBtn=function(){if(!isOwner()||document.getElementById('g-kho'))return;const b=el('button','📦');b.id='g-kho';b.title='Kho vật phẩm';b.style.cssText='position:fixed;left:2px;top:calc(46% + 68px);z-index:2147482000;width:30px;height:30px;border:0;border-radius:15px;background:rgba(20,26,41,.75);font-size:16px;padding:0';b.onclick=()=>{if(G12())open('kho')};document.body.appendChild(b)};
