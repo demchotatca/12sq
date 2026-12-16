@@ -175,8 +175,65 @@ function edit(id){const x=find(id);if(!x)return;const bx=sheet(),f=el('div',null
 
 window.__shop=()=>open('shop');
 /* nối vào code game */
+/* ===== chỉnh trận cờ / bảng thắng thua / bảng tuyệt chiêu (chạy trong phạm vi code game) ===== */
+function __bSkillPanel(){
+ if(!B)return;const d=sd(),c=ch(d);
+ const old=document.getElementById('sq12-skp');if(old)old.remove();
+ if(!document.getElementById('sq-skp-css')){const s=document.createElement('style');s.id='sq-skp-css';s.textContent='#sq12-skp{position:absolute;inset:0;z-index:21;background:rgba(0,0,0,.55)}#sq12-skp .kp{position:absolute;left:5%;right:5%;top:12%;background:#f3fbff;border:3px solid #28c8e0;box-shadow:0 0 0 2px #9a63f0;border-radius:4px;color:#111;padding:8px 8px 10px;font:400 calc(var(--f4,4px)*10) SQPX,system-ui}#sq12-skp .ic{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-bottom:6px}#sq12-skp .tk{width:56px;height:56px;border:3px solid #e49a3a;background:linear-gradient(#aab,#445);box-sizing:border-box;display:flex;align-items:center;justify-content:center;position:relative}#sq12-skp .tk.sel{border-color:#28e0f0;box-shadow:0 0 0 2px #fff,0 0 0 4px #28c8e0}#sq12-skp .tk.off>*{filter:grayscale(1) brightness(.75)}#sq12-skp .tk small{position:absolute;right:1px;bottom:0;font-size:.7em;color:#fff;text-shadow:0 0 2px #000}#sq12-skp .nm{font:800 calc(var(--f4,4px)*12) SQPX,system-ui;margin:6px 2px 2px}#sq12-skp .ds{line-height:1.35;min-height:5.4em;margin:2px}#sq12-skp .bt{display:flex;gap:6px;margin-top:8px}#sq12-skp .bt button{flex:1;height:38px;line-height:1;padding:0;border-radius:0;background:linear-gradient(#69a8ff,#2a62ea);border:2px solid #e8c04a;color:#fff;font:700 calc(var(--f3,3px)*13) SQPX,system-ui}#sq12-skp .bt button.x{flex:0 0 30%;background:linear-gradient(#999,#555)}';document.head.append(s)}
+ const ov=el('div');ov.id='sq12-skp';const kp=el('div',null,'kp');const ic=el('div',null,'ic');
+ const nm=el('div',null,'nm'),ds=el('div',null,'ds'),cs=el('div');
+ const bt=el('div',null,'bt');const use=el('button','Dùng'),cl=el('button','Đóng');cl.className='x';
+ const list=skillsOf(B.elem);let idx=0;const tiles=[];
+ const live=()=>{const s=list[idx],lv=skLv(c,s);const ok=!!B&&B.turn==='me'&&!B.busy&&!B.over&&lv>=1&&B.me.mp>=s.cost;use.style.opacity=ok?1:.4;use.style.pointerEvents=ok?'auto':'none'};
+ const sel=i=>{idx=i;tiles.forEach((t,k)=>t.classList.toggle('sel',k===i));const s=list[i],lv=skLv(c,s);nm.textContent=s.n;ds.textContent=s.d||'';cs.textContent='Nội lực: '+s.cost+(lv<1?' · Chưa học':'');live()};
+ list.forEach((s,i)=>{const lv=skLv(c,s);const t=el('div',null,'tk'+(lv<1?' off':''));t.append(elIcon(B.elem,2.2));t.append(el('small',lv>=1?String(lv):'🔒'));t.onclick=()=>sel(i);tiles.push(t);ic.append(t)});
+ use.onclick=()=>{if(use.style.pointerEvents==='none')return;const s=list[idx];ov.remove();skill(s.id)};
+ cl.onclick=()=>ov.remove();ov.onclick=e=>{if(e.target===ov)ov.remove()};
+ bt.append(use,cl);kp.append(ic,Object.assign(el('div'),{className:'hr'}),nm,cs,ds,bt);ov.append(kp);ui.append(ov);sel(0);
+ const iv=setInterval(()=>{if(!ov.isConnected){clearInterval(iv);return}live()},150)}
+function __hintDraw(t){const zf=img('zoomfocus'),k=1+.08*Math.sin(t/160);for(const i of B.hint){const x=OX+i%SIZE*CELL+CELL/2,y=OY+(i/SIZE|0)*CELL+CELL/2,s=(CELL+2)*k;if(zf)cx.drawImage(zf,0,0,42,42,Math.round(x-s/2),Math.round(y-s/2),s,s);else{cx.strokeStyle='#00e8d0';cx.lineWidth=2;cx.strokeRect(x-14,y-14,28,28)}}}
+function __sumPanel(m){const d=sd();if(!ui||!W)return;css2();W.dlgOpen=true;softMenu(ui,null);
+ if(!document.getElementById('sq-sum2')){const s=document.createElement('style');s.id='sq-sum2';s.textContent='#sq12-sum .sp{left:17%;right:17%;top:15%;padding:4px 6px 8px}#sq12-sum .sp>*:not(.stamp){zoom:.72;position:relative;z-index:1}#sq12-sum .stamp{z-index:0}';document.head.append(s)}
+ const o=el('div');o.id='sq12-sum';const box=el('div',null,'sp');
+ const G=m.gg+(m.win?m.rew.gold:0),X=m.gx+(m.win?m.rew.xp:0);
+ const st=el('div',null,'stamp');const fw=m.win?172:146,fh=m.win?65:56;
+ st.style.cssText='position:absolute;right:2px;bottom:2px;transform:rotate(-8deg) scale(.75);transform-origin:right bottom;opacity:.38;pointer-events:none;width:'+fw+'px;height:'+fh+'px;background:url('+dirUrl(m.win?'strwin':'strlose')+') -'+fw+'px 0 no-repeat;image-rendering:pixelated';box.append(st);
+ box.append(el('h3','Cấp: '+d.level));
+ const hpB=pBar('hp','info/heart',curHp(d)/maxHp(d),curHp(d)+'/'+maxHp(d));
+ const xp0=d.xp>=X?d.xp-X:0,g0=Math.max(0,d.gold-G);
+ const xpB=pBar('xp','info/expicon',0,''),gdB=pBar('gd','info/gold',0,'');
+ box.append(hpB,xpB,gdB);
+ const setBar=(w,f,txt)=>{w.querySelector('.pbar i').style.width=Math.max(0,Math.min(100,f*100))+'%';w.querySelector('.pbar b').textContent=txt};
+ const upd=k=>{const xv=xp0+(d.xp-xp0)*k,gv=g0+(d.gold-g0)*k,nd=need(d.level);setBar(xpB,xv/nd,(xv/nd*100).toFixed(1).replace('.',',')+'%');setBar(gdB,(gv%10000)/10000,Math.round(gv%10000)+'/10.000')};upd(0);
+ box.append(Object.assign(el('div'),{className:'hr'}));
+ const row=ic=>{const r=el('div',null,'sr');const i=el('i');i.style.backgroundImage='url('+dirUrl(ic)+')';const sp=el('span','0');r.append(i,sp);return [r,sp]};
+ const [rg,sg]=row('info/gold'),[rx,sx]=row('info/expicon'),[rp]=row('info/expicon');
+ box.append(el('h3','Điểm Thu Thập'),rg,rx);
+ const lvl=(m.win&&m.gain.includes('Lên cấp'))?el('div','Lên cấp '+d.level+'!'):null;if(lvl){lvl.style.visibility='hidden';box.append(lvl)}
+ box.append(el('h3','Điểm Phạt'),rp);
+ o.append(box);const bt=btn('Đóng',()=>{o.remove();W.dlgOpen=false},'closebar');bt.style.display='none';o.append(bt);ui.append(o);
+ const steps=Math.max(1,Math.min(30,Math.max(G,X)));let k=0;
+ setTimeout(()=>{const iv=setInterval(()=>{if(!o.isConnected){clearInterval(iv);return}k++;const p=Math.min(1,k/steps);sg.textContent=String(Math.round(G*p));sx.textContent=String(Math.round(X*p));upd(p);
+  if(k>=steps){clearInterval(iv);if(lvl)lvl.style.visibility='visible';setTimeout(()=>{if(o.isConnected)bt.style.display=''},350)}},60)},500)}
+window.__battleFix=function(code){
+ const rn=(f,n)=>f.toString().replace(n,n.slice(2));
+ const sw=(a,b)=>{if(code.includes(a))code=code.split(a).join(b)};
+ const s0=code.indexOf('function sumPanel(m){'),s1=code.indexOf('/* ---------- Nhẫn + Thú cưng');
+ if(s0>0&&s1>s0)code=code.slice(0,s0)+rn(__sumPanel,'__sumPanel')+'\n'+code.slice(s1);
+ sw('function bMenu(){',rn(__bSkillPanel,'__bSkillPanel')+'\n'+rn(__hintDraw,'__hintDraw')+'\nfunction bMenu(){');
+ sw("{t:'Tuyệt Chiêu',sub:1,fn:skl}","{t:'Tuyệt Chiêu',sub:1,fn:()=>{cl();bSkillPanel()}}");
+ sw("let sc=1;if(type===8)sc=1+.05*Math.sin(t/90);","let sc=1;");
+ sw("if(B.sel>=0&&!B.busy)selOverlay(t);","if(B.sel>=0&&!B.busy)selOverlay(t);if(B.hint&&!B.busy&&B.turn==='me'&&!B.over)hintDraw(t);");
+ sw("B.tl-=.06;if(B.tl<=0){B.tl=45;","B.tl-=.06;if(B.tl<=11&&!B.hint){const mv=moves(B.g);if(mv.length){const k=mv[Math.random()*mv.length|0];B.hint=[k.a,k.b];say('Gợi ý: thử đổi 2 ô đang sáng')}}if(B.tl<=0){B.hint=null;B.tl=20;");
+ sw("async function play(a,b){const t=token;B.busy=true;","async function play(a,b){const t=token;B.hint=null;B.busy=true;");
+ sw("if(B.turn==='me'){B.tl=45;B.busy=false;","if(B.turn==='me'){B.tl=20;B.hint=null;B.busy=false;");
+ sw("left:1,tl:45,","left:1,tl:20,");
+ sw("if(!B.msg.textContent.includes('choáng'))say(n>0","if(!B.msg.textContent.includes('choáng')&&!B.reshuf)say(n>0");
+ sw("if(!moves(B.g).length){B.g=newGrid();say('Hết nước đi!')}","if(!moves(B.g).length){B.g=newGrid();B.reshuf=1;setTimeout(()=>{if(B)B.reshuf=0},1800);const all=new Set();for(let i=0;i<SIZE*SIZE;i++){all.add(i);if(i%3===0)fxSpark(OX+i%SIZE*CELL+14,OY+(i/SIZE|0)*CELL+14,0,4,14)}B.flash={cells:all,f:3};setTimeout(()=>{if(B)B.flash=null},450);fallAnim(new Array(SIZE*SIZE).fill(SIZE));say('Hết nước đi! Đổi cờ');ct('Hết nước đi! Đổi cờ')}");
+ return code};
 window.__shopFix=function(code){
  const hook="ITEM={};ITEMS.forEach(i=>ITEM[i.id]=i);",fn="function shopScreen(){";
+ code=window.__battleFix(code);
  if(!code.includes(hook)||!code.includes(fn))return code;
  const api="window.__gx={sd:()=>sd(),items:()=>ITEMS,mons:()=>MONS,CFG:()=>CFG,itIcon:(a,b)=>itIcon(a,b),itDesc:i=>itDesc(i),pCanvas:(a,b,c)=>pCanvas(a,b,c),addPet:m=>addPet(m),updHud:()=>{try{if(W)updHud()}catch(e){}},bag:()=>bagScreen(),npcdef:()=>NPCDEF,saveNow:()=>{clearTimeout(saveT);flush()}};";
  return code.split(hook).join("window.__addItems&&window.__addItems(ITEMS);"+hook+"window.__itemEdits&&window.__itemEdits(ITEMS);")
