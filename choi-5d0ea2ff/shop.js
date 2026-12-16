@@ -262,8 +262,8 @@ window.__battleFix=function(code){
  sw("const ex=OX+c%SIZE*CELL+CELL/2,ey=OY+(c/SIZE|0)*CELL+CELL/2;","const ex=OX+c%SIZE*CELL+CELL/2,ey=OY-DY+(c/SIZE|0)*CELL+CELL/2;");
  sw("fxSpark(OX+j%SIZE*CELL+14,OY+(j/SIZE|0)*CELL+14,","fxSpark(OX+j%SIZE*CELL+14,OY-DY+(j/SIZE|0)*CELL+14,");
  sw("fxSpark(OX+i%SIZE*CELL+14,OY+(i/SIZE|0)*CELL+14,","fxSpark(OX+i%SIZE*CELL+14,OY-DY+(i/SIZE|0)*CELL+14,");
- /* kiếm đỏ: chỉ khi xếp 4+ KIẾM, giữ 1 viên */
- sw("if(sz>=4){const cross=","if(sz>=4&&G_.type===0){const cross=");
+ /* kiếm đỏ: xếp 5+ hoặc 2 hàng 3 giao nhau (T, L, +), giữ 1 viên */
+ sw("if(sz>=4){const cross=","if(G_.runs.some(m=>m.cells.length>=5)||all.some(c=>G_.runs.filter(m=>m.cells.includes(c)).length>1)){const cross=");
  sw("if(sz>=5){const k2=all.find(c=>c!==k&&!flames.includes(c));if(k2!=null)keep.add(k2)}","");
  code=code.split("SIZE*SIZE").join("SIZE*ROWS");
  return code};
