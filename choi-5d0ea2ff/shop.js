@@ -230,6 +230,42 @@ window.__battleFix=function(code){
  sw("left:1,tl:45,","left:1,tl:20,");
  sw("if(!B.msg.textContent.includes('choáng'))say(n>0","if(!B.msg.textContent.includes('choáng')&&!B.reshuf)say(n>0");
  sw("if(!moves(B.g).length){B.g=newGrid();say('Hết nước đi!')}","if(!moves(B.g).length){B.g=newGrid();B.reshuf=1;setTimeout(()=>{if(B)B.reshuf=0},1800);const all=new Set();for(let i=0;i<SIZE*SIZE;i++){all.add(i);if(i%3===0)fxSpark(OX+i%SIZE*CELL+14,OY+(i/SIZE|0)*CELL+14,0,4,14)}B.flash={cells:all,f:3};setTimeout(()=>{if(B)B.flash=null},450);fallAnim(new Array(SIZE*SIZE).fill(SIZE));say('Hết nước đi! Đổi cờ');ct('Hết nước đi! Đổi cờ')}");
+
+ /* bàn cờ 8x12 */
+ sw("SIZE=8,CELL=28,OX=8,OY=8;","SIZE=8,ROWS=12,DY=112,CELL=28,OX=8,OY=8;");
+ {const r0=code.indexOf('function runs(g){'),r1=code.indexOf('const swap=(g,a,b)');
+  if(r0>0&&r1>r0)code=code.slice(0,r0)+"function runs(g){const out=[];for(let dir=0;dir<2;dir++){const A=dir?SIZE:ROWS,L=dir?ROWS:SIZE;for(let a=0;a<A;a++){let s=0;const at=b=>dir?b*SIZE+a:a*SIZE+b;\n for(let b=1;b<=L;b++)if(b===L||KT(g[at(b)])!==KT(g[at(s)])){if(b-s>=3){const cells=[];for(let k=s;k<b;k++)cells.push(at(k));out.push({type:KT(g[at(s)]),cells})}s=b}}}return out}\n"+code.slice(r1)}
+ sw("let w=SIZE-1;for(let y=SIZE-1;y>=0;y--)","let w=ROWS-1;for(let y=ROWS-1;y>=0;y--)");
+ sw("x<SIZE&&y<SIZE)cells.add(y*SIZE+x)","x<SIZE&&y<ROWS)cells.add(y*SIZE+x)");
+ sw("y=ri(1,SIZE-2)","y=ri(1,ROWS-2)");
+ sw("x=ri(0,SIZE-1),y=ri(0,SIZE-1)","x=ri(0,SIZE-1),y=ri(0,ROWS-1)");
+ sw("const hz=Math.random()<.5,r=ri(0,SIZE-1);for(let q=0;q<SIZE;q++){","const hz=Math.random()<.5,r=ri(0,(hz?ROWS:SIZE)-1);for(let q=0;q<(hz?SIZE:ROWS);q++){");
+ sw("if(x<0||y<0||x>=SIZE||y>=SIZE)continue;","if(x<0||y<0||x>=SIZE||y>=ROWS)continue;");
+ sw("if(nx<0||ny<0||nx>=SIZE||ny>=SIZE)continue;","if(nx<0||ny<0||nx>=SIZE||ny>=ROWS)continue;");
+ sw("x>=0&&x<SIZE&&y>=0&&y<SIZE?y*SIZE+x:-1","x>=0&&x<SIZE&&y>=0&&y<ROWS?y*SIZE+x:-1");
+ sw("if(nx>=0&&nx<SIZE&&ny>=0&&ny<SIZE)play(","if(nx>=0&&nx<SIZE&&ny>=0&&ny<ROWS)play(");
+ sw("*320/r.height-OY)/CELL)","*432/r.height-OY)/CELL)");
+ sw("cx.fillRect(OX,OY,SIZE*CELL,SIZE*CELL);","cx.fillRect(OX,OY,SIZE*CELL,ROWS*CELL);");
+ sw("cx.rect(OX,OY,SIZE*CELL,SIZE*CELL);","cx.rect(OX,OY,SIZE*CELL,ROWS*CELL);");
+ sw("cv.width=240;cv.height=320;","cv.width=240;cv.height=432;");
+ sw("(innerHeight-100)*dpr/320)*2)/2","(innerHeight-100)*dpr/432)*4)/4");
+ sw("Math.min(innerWidth/240,(innerHeight-100)/320))","Math.min(innerWidth/240,(innerHeight-100)/432))");
+ sw("cv.style.height=320*k+'px'","cv.style.height=432*k+'px'");
+ sw("if(bg)cx.drawImage(bg,0,0,240,320);else{cx.fillStyle='#1c2b40';cx.fillRect(0,0,240,320)}","if(bg){const kx=bg.width/240,ky=bg.height/320;cx.drawImage(bg,0,0,bg.width,16*ky,0,0,240,16);cx.drawImage(bg,0,16*ky,bg.width,208*ky,0,16,240,208+DY);cx.drawImage(bg,0,224*ky,bg.width,96*ky,0,224+DY,240,96)}else{cx.fillStyle='#1c2b40';cx.fillRect(0,0,240,432)}");
+ sw("artDraw('me',46,true);artDraw('foe',198,false);","cx.save();cx.translate(0,DY);artDraw('me',46,true);artDraw('foe',198,false);");
+ sw("if(B.ct&&t-B.ct.t0<1400)PT(cx,B.ct.t,120,150,{al:'center',sz:20})}","cx.restore();if(B.ct&&t-B.ct.t0<1400)PT(cx,B.ct.t,120,176,{al:'center',sz:20})}");
+ sw("cx.fillRect(0,96,240,64);","cx.fillRect(0,144,240,64);");
+ sw("Math.round(128-fh*s/2)","Math.round(176-fh*s/2)");
+ sw("PT(cx,B.result,120,138,","PT(cx,B.result,120,186,");
+ sw("const ex=OX+c%SIZE*CELL+14,ey=OY+(c/SIZE|0)*CELL+14;","const ex=OX+c%SIZE*CELL+14,ey=OY-DY+(c/SIZE|0)*CELL+14;");
+ sw("const ex=OX+x*CELL+14,ey=OY+y*CELL+14,","const ex=OX+x*CELL+14,ey=OY-DY+y*CELL+14,");
+ sw("const ex=OX+c%SIZE*CELL+CELL/2,ey=OY+(c/SIZE|0)*CELL+CELL/2;","const ex=OX+c%SIZE*CELL+CELL/2,ey=OY-DY+(c/SIZE|0)*CELL+CELL/2;");
+ sw("fxSpark(OX+j%SIZE*CELL+14,OY+(j/SIZE|0)*CELL+14,","fxSpark(OX+j%SIZE*CELL+14,OY-DY+(j/SIZE|0)*CELL+14,");
+ sw("fxSpark(OX+i%SIZE*CELL+14,OY+(i/SIZE|0)*CELL+14,","fxSpark(OX+i%SIZE*CELL+14,OY-DY+(i/SIZE|0)*CELL+14,");
+ /* kiếm đỏ: chỉ khi xếp 4+ KIẾM, giữ 1 viên */
+ sw("if(sz>=4){const cross=","if(sz>=4&&G_.type===0){const cross=");
+ sw("if(sz>=5){const k2=all.find(c=>c!==k&&!flames.includes(c));if(k2!=null)keep.add(k2)}","");
+ code=code.split("SIZE*SIZE").join("SIZE*ROWS");
  return code};
 window.__shopFix=function(code){
  const hook="ITEM={};ITEMS.forEach(i=>ITEM[i.id]=i);",fn="function shopScreen(){";
