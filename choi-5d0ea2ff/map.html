@@ -292,22 +292,25 @@ function pfApply(e){const c=pfCell(e);if(!c)return;const [x,y]=c,k=x+','+y;if(k=
   else return say('Bộ gộp không chứa bộ gộp khác.',2000)}
  pfDraw()}
 function pfSave(){const bx=pfBox(pe);if(!bx)return say('Chưa vẽ gì cả.',2000);if(!pe.aset){pe.ax=Math.floor((bx.x0+bx.x1-1)/2);pe.ay=bx.y1-1;pe.aset=1}
- pe.name=(pe.name||'').trim()||('Bộ gộp '+(pfs().length+1));const a=pfs(),i=a.findIndex(q=>q.id===pe.id),o=JSON.parse(JSON.stringify(pe));delete o.tool;if(i>=0)a[i]=o;else a.push(o);setPfs(a);say('Đã lưu “'+o.name+'”.',2000);pfUI()}
+ pe.name=(pe.name||'').trim()||('Bộ gộp '+(pfs().length+1));const a=pfs(),i=a.findIndex(q=>q.id===pe.id),o=JSON.parse(JSON.stringify(pe));delete o.tool;delete o.view;if(i>=0)a[i]=o;else a.push(o);setPfs(a);say('Đã lưu “'+o.name+'”.',2000);pe.view='list';pfUI()}
 function pfUI(){pfp.innerHTML='';pfp.style.display='block';
  const mk=(t,f,cls)=>{const b=document.createElement('button');b.textContent=t;b.onclick=f;if(cls)b.className=cls;return b};
+ const L=pfs(),close=()=>{pfp.style.display='none';pe=null;pcv=null};
+ if(pe.view==='list'){const r=document.createElement('div');r.className='r';const h=document.createElement('b');h.style.flex='1';h.textContent='📋 Bộ gộp đã lưu ('+L.length+')';r.append(h,mk('＋ Bộ mới',()=>pfNew(null)),mk('✕',close));pfp.append(r);
+  if(!L.length){const e=document.createElement('div');e.style.cssText='color:#9aa3b8;padding:10px';e.textContent='Chưa có bộ nào. Bấm “＋ Bộ mới” để vẽ.';pfp.append(e)}
+  for(const p of L){const li=document.createElement('div');li.className='li';const c=document.createElement('canvas');c.width=c.height=56;thumb(c,{type:'prefab',id:p.id});const t=document.createElement('span');t.textContent=p.name;
+   li.append(c,t,mk('Dùng',()=>{brush={type:'prefab',id:p.id};setMode('paint');drawCur();close();palette();say('Chạm lên map để đặt “'+p.name+'”.',2500)}),mk('Sửa',()=>pfNew(p)),mk('Xoá',()=>{if(confirm('Xoá “'+p.name+'”?')){setPfs(pfs().filter(q=>q.id!==p.id));pfUI()}}));pfp.append(li)}
+  return}
  const r1=document.createElement('div');r1.className='r';const nm=document.createElement('input');nm.placeholder='Tên bộ gộp (vd: Nhà)';nm.value=pe.name||'';nm.oninput=()=>pe.name=nm.value;
- r1.append(nm,mk('💾 Lưu',pfSave),mk('✕',()=>{pfp.style.display='none';pe=null;pcv=null}));pfp.append(r1);
+ r1.append(nm,mk('💾 Lưu',pfSave),mk('📋 '+L.length,()=>{pe.view='list';pfUI()}),mk('✕',close));pfp.append(r1);
  const r2=document.createElement('div');r2.className='r';
  for(const [k,t] of [['paint','✏️ Vẽ'],['erase','🧽 Xoá'],['anchor','📍 Điểm đặt']])r2.append(mk(t,()=>{pe.tool=k;pfUI()},pe.tool===k?'on':''));pfp.append(r2);
  const r3=document.createElement('div');r3.className='r';const sz=(t,key,d,mn,mxv)=>mk(t,()=>{pe[key]=Math.min(mxv,Math.max(mn,pe[key]+d));pe.cells=pe.cells.filter(q=>q.x<pe.w&&q.y<pe.h);pe.ax=Math.min(pe.ax,pe.w-1);pe.ay=Math.min(pe.ay,pe.h-1);pfUI()});
  r3.append(document.createTextNode('Cột'),sz('−','w',-1,2,24),document.createTextNode(pe.w),sz('＋','w',1,2,24),document.createTextNode('Hàng'),sz('−','h',-1,2,20),document.createTextNode(pe.h),sz('＋','h',1,2,20),mk('🗑',()=>{if(confirm('Xoá hết nội dung đang vẽ?')){pe.cells=[];pe.objs=[];pe.aset=0;pfUI()}}));pfp.append(r3);
  pcv=document.createElement('canvas');pcv.className='ed';pfp.append(pcv);
  pcv.onpointerdown=e=>{pdrag=true;plast='';try{pcv.setPointerCapture(e.pointerId)}catch(_){}pfApply(e)};pcv.onpointermove=e=>{if(pdrag)pfApply(e)};pcv.onpointerup=pcv.onpointercancel=()=>{pdrag=false};
- const hint=document.createElement('div');hint.style.cssText='color:#9aa3b8;font-size:12px;text-align:center';hint.textContent='Chọn gạch/đồ ở bảng dưới rồi chạm hoặc kéo trên ô lưới. 📍 là ô sẽ nằm đúng chỗ bạn chạm trên map.';pfp.append(hint);pfDraw();
- const L=pfs();const h=document.createElement('div');h.style.cssText='margin-top:8px;font-weight:bold';h.textContent='Đã lưu ('+L.length+')';pfp.append(h,mk('＋ Bộ mới',()=>pfNew(null)));
- for(const p of L){const li=document.createElement('div');li.className='li';const c=document.createElement('canvas');c.width=c.height=56;thumb(c,{type:'prefab',id:p.id});const t=document.createElement('span');t.textContent=p.name;
-  li.append(c,t,mk('Dùng',()=>{brush={type:'prefab',id:p.id};setMode('paint');drawCur();pfp.style.display='none';pe=null;pcv=null;palette();say('Chạm lên map để đặt “'+p.name+'”.',2500)}),mk('Sửa',()=>pfNew(p)),mk('Xoá',()=>{if(confirm('Xoá “'+p.name+'”?')){setPfs(pfs().filter(q=>q.id!==p.id));if(pe&&pe.id===p.id)pe.id='pf'+Date.now();pfUI()}}));pfp.append(li)}}
-$('pfb').onclick=()=>{if(pfp.style.display==='block'){pfp.style.display='none';pe=null;pcv=null}else pfNew(null)};
+ const hint=document.createElement('div');hint.style.cssText='color:#9aa3b8;font-size:12px;text-align:center';hint.textContent='Chọn gạch/đồ ở bảng dưới rồi chạm hoặc kéo trên ô lưới. 📍 là ô sẽ nằm đúng chỗ bạn chạm trên map.';pfp.append(hint);pfDraw()}
+$('pfb').onclick=()=>{if(pfp.style.display==='block'){pfp.style.display='none';pe=null;pcv=null}else{pfNew(null);if(pfs().length){pe.view='list';pfUI()}}};
 
 
 /* ranh giới bản đồ / bảng ảnh: kéo để đổi, nhớ lại */
