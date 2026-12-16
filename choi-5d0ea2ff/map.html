@@ -145,6 +145,7 @@ function cellAt(e){const c=$('cv'),r=c.getBoundingClientRect(),m=cur(),x=Math.fl
 let last='',lop='add';
 function apply(e,first){const p=cellAt(e);if(!p)return;const [x,y]=p,m=cur(),key=x+','+y;if(key===last)return;last=key;
  const put=(l,cx,cy,k)=>{if(cx>=0&&cy>=0&&cx<m.w&&cy<m.h)m.l[l][cy*m.w+cx]=k};
+ if(mode==='le'){for(const k of ['pl','ld']){const ar=m[k]||[],i=ar.findIndex(q=>q[0]===x&&q[1]===y);if(i>=0)ar.splice(i,1)}render();return}
  if(mode==='hl'||mode==='vl'){const arr=mode==='hl'?(m.pl||(m.pl=[])):(m.ld||(m.ld=[])),i=arr.findIndex(q=>q[0]===x&&q[1]===y);if(first)lop=i>=0?'del':'add';if(lop==='add'&&i<0)arr.push([x,y]);else if(lop==='del'&&i>=0)arr.splice(i,1);render();return}
  if(act[0]==='b')return;
  if(mode==='erase'){const j=m.obj.map(o=>{const im=IMG[o.i];if(!im)return false;const l=o.x*T,t=(o.y+1)*T-im.height,px=x*T+16,py=y*T+16;return px>=l&&px<l+im.width&&py>=t&&py<t+im.height}).lastIndexOf(true);
@@ -179,13 +180,13 @@ vw.addEventListener('pointerup',lift);vw.addEventListener('pointercancel',lift);
 function palette(){const p=$('pal');p.innerHTML='';$('sheetb').hidden=tab==='bg';$('pfb').hidden=tab==='bg';
  if(tab==='tile'){const s=$('sheet').value||SHEETS[0],im=IMG[s];if(!im){p.textContent='Chưa có ảnh.';return}
   const cols=Math.floor(im.width/T),G=34,c=document.createElement('canvas'),x=c.getContext('2d');c.width=cols*G;c.height=Math.floor(im.height/T)*G;c.style.width=c.width*1.2+'px';x.imageSmoothingEnabled=false;
-  for(const t of CELLS[s]||[]){const px=t.c*G+1,py=t.r*G+1;drawTile(x,t.key,px,py);
+  const used=pfUsed().t;for(const t of CELLS[s]||[]){if(used.has(t.key))continue;const px=t.c*G+1,py=t.r*G+1;drawTile(x,t.key,px,py);
    const hit=brush&&(brush.key===t.key||(brush.cells&&brush.cells.some(b=>b.key===t.key)));
    x.strokeStyle=hit||corner&&corner.key===t.key?'#ffd54a':'#554a7a';x.lineWidth=hit?2:1;x.strokeRect(px-.5,py-.5,T+1,T+1);
    if(showNum){x.font='bold 9px sans-serif';x.textBaseline='top';x.fillStyle='rgba(0,0,0,.65)';x.fillRect(px,py,x.measureText(NUM[t.key]).width+3,10);x.fillStyle='#fff';x.fillText(NUM[t.key],px+1,py+1)}}
   c.onclick=e=>{const r=c.getBoundingClientRect(),k=Math.floor((e.clientX-r.left)/r.width*c.width/G),row=Math.floor((e.clientY-r.top)/r.height*c.height/G),t=CELLS[s].find(t=>t.c===k&&t.r===row);if(!t)return;
    brush={type:'tile',key:t.key};picked()};p.appendChild(c)}
- else{const list=tab==='obj'?OBJS.filter(n=>n!=='100341'):['',...BGS];
+ else{const uo=pfUsed().o,list=tab==='obj'?OBJS.filter(n=>n!=='100341'&&!uo.has(n)):['',...BGS];
   for(const n of list){const d=document.createElement('div');d.className='it'+((brush&&brush.id===n)||(tab==='bg'&&(map['bg'+(bgl+1)]||'')===n)?' on':'');
    if(n&&!IMG[n])continue;if(n){const i=new Image();i.src=URLS[n];d.appendChild(i)}d.appendChild(document.createTextNode(n||'Không nền'));
    d.onclick=()=>{if(tab==='obj'){brush={type:'obj',id:n};picked()}else{snap();map['bg'+(bgl+1)]=n||null;render();keep();palette()}};p.appendChild(d)}}}
@@ -196,15 +197,18 @@ function thumb(c,b){const x=c.getContext('2d'),W=c.width;x.clearRect(0,0,W,W);x.
  else if(b.type==='prefab'){const p=pfAll().find(q=>q.id===b.id),bx=p&&pfBox(p);if(!bx)return;const w=(bx.x1-bx.x0)*T,h=(bx.y1-bx.y0)*T,k=Math.min(W/w,W/h);drawPf(x,p,(W-w*k)/2-bx.x0*T*k,(W-h*k)/2-bx.y0*T*k,k)}
  else{x.font=(W*.6)+'px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('📝',W/2,W/2)}}
 function defaultBrush(){const id=map&&map.area||'hoalu',t=window.__TH[id]||window.__TH.hoalu,im=IMG[t.s];if(!im)return null;const cols=Math.floor(im.width/T);return{type:'tile',key:t.s+':'+(t.top[1]*cols+t.top[0])}}
-function drawCur(){const c=$('cur'),x=c.getContext('2d');x.clearRect(0,0,36,36);if(mode==='erase'){x.fillStyle='#fff';x.fillRect(0,0,36,36)}else thumb(c,brush)}
+function drawCur(){const c=$('cur'),x=c.getContext('2d');x.clearRect(0,0,36,36);if(mode==='erase'||mode==='le'){x.fillStyle='#fff';x.fillRect(0,0,36,36)}else thumb(c,brush)}
 function picked(){setMode('paint');palette()}
 function initLines(){if(map.pl||map.ld||!map.area)return;const a=areaOf(map.area),sy=window.__snapY;map.pl=[];map.ld=[];
  for(const p of a.plats){const y=Math.round((sy(p[2])-16)/32);for(let c=Math.floor(p[0]/T);c<=Math.floor(p[1]/T);c++)map.pl.push([c,y])}
  for(const l of a.ladders){const c=Math.floor(l[0]/T),y0=Math.round((sy(l[1])-16)/32),y1=Math.round((l[2]-16)/32);for(let y=y0;y<y1;y++)map.ld.push([c,y])}}
-function setMode(m){mode=m;const ln=m==='hl'||m==='vl';if(ln){initLines();dirty=true;keep()}if(m==='paint'&&!brush)brush=defaultBrush();$('mode').textContent=m==='erase'?'🧽 Xoá':'✏️ Vẽ';$('mode').classList.toggle('on',m==='erase');
- $('lineb').textContent=m==='hl'?'━ Kẻ ngang':m==='vl'?'┃ Kẻ dọc':'━┃ Đường kẻ';$('lineb').classList.toggle('on',ln);drawCur();if(ln)render()}
-$('mode').onclick=()=>setMode(mode==='erase'?'paint':(mode==='paint'?'erase':'paint'));
-$('lineb').onclick=()=>setMode(mode==='hl'?'vl':'hl');
+let lm='hl';
+function setMode(m){mode=m;const ln=m==='hl'||m==='vl'||m==='le';if(m==='hl'||m==='vl')lm=m;if(ln){initLines();dirty=true;keep()}if(m==='paint'&&!brush)brush=defaultBrush();
+ $('mode').textContent=m==='erase'||m==='le'?'🧽 Xoá':'✏️ Vẽ';$('mode').classList.toggle('on',m==='erase'||m==='le');
+ $('lineb').textContent=m==='hl'?'━ Kẻ ngang':m==='vl'?'┃ Kẻ dọc':m==='le'?(lm==='hl'?'━ Kẻ ngang':'┃ Kẻ dọc'):'━┃ Đường kẻ';$('lineb').classList.toggle('on',ln);drawCur();render()}
+$('mode').onclick=()=>{const ln=mode==='hl'||mode==='vl'||mode==='le';if(ln)setMode(mode==='le'?lm:'le');else setMode(mode==='erase'?'paint':'erase')};
+$('lineb').onclick=()=>{if(mode==='hl')setMode('vl');else if(mode==='vl')setMode('paint');else setMode('hl')};
+
 
 document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{tab=b.dataset.t;document.querySelectorAll('[data-t]').forEach(x=>x.classList.toggle('on',x===b));act=tab==='bg'?'b'+bgl:'t'+layer;layerLabel();render();palette()});
 SHEETS.forEach((s,i)=>$('sheet').add(new Option('Bộ '+(i+1),s)));
@@ -284,7 +288,8 @@ function pfGen(){if(PFG)return PFG;const out=[],cv=document.createElement('canva
   comps.forEach((cs,i)=>{const x0=Math.min(...cs.map(t=>t.c)),y0=Math.min(...cs.map(t=>t.r)),x1=Math.max(...cs.map(t=>t.c)),y1=Math.max(...cs.map(t=>t.r));
    out.push({id:'g'+si+'_'+i,gen:1,set:si+1,name:'Bộ '+(si+1)+' - '+(i+1),w:x1-x0+1,h:y1-y0+1,cells:cs.map(t=>({x:t.c-x0,y:t.r-y0,l:null,key:t.key})),objs:[],ax:Math.floor((x1-x0)/2),ay:y1-y0,aset:1})})});
  PFG=out;return out}
-const pfAll=()=>[...pfs(),...pfGen()];
+const pfAll=()=>pfs();
+const pfUsed=()=>{const t=new Set,o=new Set;for(const p of pfs()){(p.cells||[]).forEach(c=>t.add(c.key));(p.objs||[]).forEach(q=>o.add(q.i))}return{t,o}};
 const setPfs=a=>wr(PFK,a);
 function pfBox(p){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const c of p.cells){x0=Math.min(x0,c.x);y0=Math.min(y0,c.y);x1=Math.max(x1,c.x+1);y1=Math.max(y1,c.y+1)}
  for(const o of p.objs){const im=IMG[o.i],w=im?Math.ceil(im.width/T):1,h=im?Math.ceil(im.height/T):1;x0=Math.min(x0,o.x);x1=Math.max(x1,o.x+w);y0=Math.min(y0,o.y+1-h);y1=Math.max(y1,o.y+1)}
@@ -321,8 +326,7 @@ function pfUI(){pfp.innerHTML='';pfp.style.display='block';
    if(p.gen)li.append(mk('Chép',()=>{const o=JSON.parse(JSON.stringify(p));o.id='pf'+Date.now();o.gen=0;delete o.set;o.name='';o.w=Math.max(o.w,6);o.h=Math.max(o.h,6);pfNew(o)}));
    else li.append(mk('Sửa',()=>pfNew(p)),mk('Xoá',()=>{if(confirm('Xoá “'+p.name+'”?')){setPfs(pfs().filter(q=>q.id!==p.id));pfUI()}}));pfp.append(li)};
   const hd=t=>{const d=document.createElement('div');d.className='hd';d.textContent=t;pfp.append(d)};
-  hd('Của bạn ('+L.length+')');if(!L.length){const e=document.createElement('div');e.style.cssText='color:#9aa3b8;padding:6px';e.textContent='Chưa có. Bấm “＋ Bộ mới” để vẽ.';pfp.append(e)}L.forEach(item);
-  let cur=0;for(const p of pfGen()){if(p.set!==cur){cur=p.set;pfp.append(document.createElement('hr'));hd('Bộ '+cur)}item(p)}
+  hd('Miếng ghép ('+L.length+')');if(!L.length){const e=document.createElement('div');e.style.cssText='color:#9aa3b8;padding:6px';e.textContent='Chưa có. Bấm “＋ Bộ mới” để vẽ.';pfp.append(e)}let pv=null;L.forEach(p=>{const g=(p.name.match(/^(.*?)\s*-\s*\d+$/)||[])[1]||null;if(pv!==null&&g!==pv)pfp.append(document.createElement('hr'));pv=g;item(p)});
   return}
  const r1=document.createElement('div');r1.className='r';const nm=document.createElement('input');nm.placeholder='Tên bộ gộp (vd: Nhà)';nm.value=pe.name||'';nm.oninput=()=>pe.name=nm.value;
  r1.append(nm,mk('💾 Lưu',pfSave),mk('📋 '+L.length,()=>{pe.view='list';pfUI()}),mk('✕',close));pfp.append(r1);
