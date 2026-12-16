@@ -16,7 +16,7 @@ button.on{background:#4f7fcf;border-color:#8fb6ff}
 #view,#pal{overflow:auto;position:relative;min-height:0}
 #view{flex:1 1 55%;background:#05070d}
 #palwrap{flex:1 1 45%;display:flex;flex-direction:column;border-top:2px solid #3a4565;min-height:0}
-#pal{flex:1;background:#1a1030;padding:6px}
+#pal{flex:1;background:#1a1030;padding:6px 6px 110px}
 canvas{display:block;image-rendering:pixelated}
 #pal canvas{max-width:100%;height:auto}#pal .it{max-width:46%}.it img{max-width:100%!important}
 #view{flex:1 1 52%!important}#palwrap{flex:1 1 48%!important}
@@ -41,10 +41,11 @@ button:disabled{opacity:.35}
 #maps .m{padding:4px;text-align:center}
 #maps .m.on{border:2px solid #ffd54a}
 #maps canvas{width:100%;height:90px;object-fit:cover;object-position:left bottom;border-radius:6px}
-#pf{position:fixed;left:3%;right:3%;top:5%;max-height:50vh;overflow:auto;background:#141a29;border:2px solid #4f7fcf;border-radius:12px;padding:8px;z-index:6;display:none;box-shadow:0 6px 30px #000a}#pf button{padding:6px 10px;min-height:0;font-size:14px}#pf .r{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:4px 0}#pf canvas.ed{touch-action:none;display:block;margin:6px auto;border:1px solid #3a4565;image-rendering:pixelated}#pf .li{display:flex;gap:6px;align-items:center;margin:4px 0;padding:4px;background:#1c2438;border-radius:8px}#pf .li canvas{width:56px;height:56px;background:#1a1030;border-radius:6px;flex:none}#pf .li span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}#pf button.on{background:#4f7fcf}#pf input{flex:1;min-width:80px;padding:8px}</style></head><body>
+#pf{position:fixed;left:3%;right:3%;top:5%;max-height:50vh;overflow:auto;background:#141a29;border:2px solid #4f7fcf;border-radius:12px;padding:8px;z-index:6;display:none;box-shadow:0 6px 30px #000a}#pf button{padding:6px 10px;min-height:0;font-size:14px}#pf .r{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:4px 0}#pf canvas.ed{touch-action:none;display:block;margin:6px auto;border:1px solid #3a4565;image-rendering:pixelated}#pf .li{display:flex;gap:6px;align-items:center;margin:4px 0;padding:4px;background:#1c2438;border-radius:8px}#pf .li canvas{width:56px;height:56px;background:#1a1030;border-radius:6px;flex:none}#pf .li span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}#pf button.on{background:#4f7fcf}#pf input{flex:1;min-width:80px;padding:8px}#rz{flex:none;height:26px;line-height:26px;text-align:center;font-size:12px;color:#9aa3b8;background:#223052;border-top:2px solid #4f7fcf;touch-action:none;user-select:none}</style></head><body>
 <div class="row"><button id="pick">🗺 <span id="mname">Chọn map</span></button><button id="save">💾 Lưu</button><button id="draftb">📝 Nháp</button><button id="xcl" hidden style="margin-left:auto">✕ Đóng</button></div>
 <div class="row"><button id="mode">✏️ Vẽ</button><canvas id="cur" width="36" height="36"></canvas><button id="layerb">Địa hình 2 ▾</button><button id="undo">↶</button><button id="redo">↷</button></div>
 <div id="view"><canvas id="cv"></canvas></div>
+<div id="rz">⇕ kéo lên xuống để chỉnh</div>
 <div id="palwrap">
  <div class="row"><button data-t="tile" class="on">Gạch</button><button data-t="obj">Đồ vật</button><select id="sheet"></select><button id="pfb">🧩</button><span style="flex:1;min-width:14px;border-right:2px solid #3a4565;margin-right:8px"></span><button data-t="bg">Nền</button></div>
  <div id="pal"></div>
@@ -307,6 +308,15 @@ function pfUI(){pfp.innerHTML='';pfp.style.display='block';
  for(const p of L){const li=document.createElement('div');li.className='li';const c=document.createElement('canvas');c.width=c.height=56;thumb(c,{type:'prefab',id:p.id});const t=document.createElement('span');t.textContent=p.name;
   li.append(c,t,mk('Dùng',()=>{brush={type:'prefab',id:p.id};setMode('paint');drawCur();pfp.style.display='none';pe=null;pcv=null;palette();say('Chạm lên map để đặt “'+p.name+'”.',2500)}),mk('Sửa',()=>pfNew(p)),mk('Xoá',()=>{if(confirm('Xoá “'+p.name+'”?')){setPfs(pfs().filter(q=>q.id!==p.id));if(pe&&pe.id===p.id)pe.id='pf'+Date.now();pfUI()}}));pfp.append(li)}}
 $('pfb').onclick=()=>{if(pfp.style.display==='block'){pfp.style.display='none';pe=null;pcv=null}else pfNew(null)};
+
+
+/* ranh giới bản đồ / bảng ảnh: kéo để đổi, nhớ lại */
+const SPK='g3d.map.split';
+function setSplit(px){const v=$('view'),h=Math.max(120,Math.min(innerHeight-230,px));v.style.setProperty('flex','0 0 '+h+'px','important');$('palwrap').style.setProperty('flex','1 1 0','important');wr(SPK,h/innerHeight);try{scale();chk()}catch(e){}}
+{const f=rd(SPK);if(f)setTimeout(()=>setSplit(f*innerHeight),0);
+ const z=$('rz');let dr=false;z.onpointerdown=e=>{dr=true;try{z.setPointerCapture(e.pointerId)}catch(_){}};
+ z.onpointermove=e=>{if(dr)setSplit(e.clientY-$('view').getBoundingClientRect().top-13)};z.onpointerup=z.onpointercancel=()=>{dr=false};
+ addEventListener('resize',()=>{const f=rd(SPK);if(f)setSplit(f*innerHeight)})}
 
 /* lưu trên server */
 async function refresh(){}
