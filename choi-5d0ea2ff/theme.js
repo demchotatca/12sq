@@ -13,7 +13,9 @@ window.__snapY=snapY;window.__MAPS={};
 window.__loadMaps=async function(){try{const c=window.__authCfg(),k=await window.__authFresh();const r=await fetch(c.url+'/rest/v1/maps?select=data&order=updated_at.asc',{headers:{apikey:c.key,Authorization:'Bearer '+k}});if(!r.ok)return;const m={};for(const x of await r.json())if(x.data&&x.data.area)m[x.data.area]=x.data;window.__MAPS=m}catch(e){}};
 try{new BroadcastChannel('sq-maps').onmessage=()=>window.__loadMaps()}catch(e){}
 setInterval(()=>{if(window.__isAdmin===true)window.__loadMaps()},20000);
-window.__mapFix=function(o){if(!window.__MAPS[o.id])return o;o.plats=o.plats.map(p=>[p[0],p[1],snapY(p[2])]);o.ladders=o.ladders.map(l=>({x:l.x,y1:snapY(l.y1),y2:snapY(l.y2)}));o.spawns=o.spawns.map(s=>[s[0],s[1],s[2],snapY(s[3])]);return o};
+window.__mapFix=function(o){if(!window.__MAPS[o.id])return o;const mm=window.__MAPS[o.id];if(mm.pl||mm.ld){const seg=(cells,key,val)=>{const g={};(cells||[]).forEach(q=>(g[q[key]]=g[q[key]]||[]).push(q[val]));const out=[];for(const k in g){const v=g[k].sort((p,q)=>p-q);let s0=v[0],p0=v[0];for(let i=1;i<=v.length;i++){if(v[i]===p0+1){p0=v[i];continue}out.push([+k,s0,p0]);s0=v[i];p0=v[i]}}return out};
+ o.plats=seg(mm.pl,1,0).map(([y,a0,a1])=>[a0*32+8,(a1+1)*32-8,y*32+16]);o.ladders=seg(mm.ld,0,1).map(([x,a0,a1])=>({x:x*32+16,y1:a0*32+16,y2:(a1+1)*32+16}));o.spawns=o.spawns.filter(s=>s[3]>=400||o.plats.some(p=>p[2]===snapY(s[3])))}
+ o.plats=o.plats.map(p=>[p[0],p[1],snapY(p[2])]);o.ladders=o.ladders.map(l=>({x:l.x,y1:snapY(l.y1),y2:snapY(l.y2)}));o.spawns=o.spawns.map(s=>[s[0],s[1],s[2],snapY(s[3])]);return o};
 function custom(cx,m,camX,camY,vw,vh){const need=new Set();for(const l of m.l)for(const k of l)if(k)need.add(k.split(':')[0]);let ok=true;for(const n of need)if(!get(n))ok=false;if(!ok)return false;
  cx.save();cx.imageSmoothingEnabled=false;[m.bg1,m.bg2,m.bg3].forEach((b,k)=>{const im=b&&get(b);if(!im)return;const par=[.15,.3,.45][k],w=im.width;for(let x=-((camX*par)%w);x<vw;x+=w)cx.drawImage(im,Math.round(x),424-camY-im.height)});cx.restore();
  cx.translate(-camX,-camY);cx.save();cx.imageSmoothingEnabled=false;
