@@ -21,7 +21,8 @@ function custom(cx,m,camX,camY,vw,vh){const need=new Set();for(const l of m.l)fo
  cx.translate(-camX,-camY);cx.save();cx.imageSmoothingEnabled=false;
  const c0=Math.max(0,Math.floor(camX/32)),c1=Math.min(m.w-1,Math.ceil((camX+vw)/32));
  const layer=l=>{for(let r=0;r<m.h;r++)for(let c=c0;c<=c1;c++){const k=m.l[l][r*m.w+c];if(!k)continue;const p=k.split(':'),im=get(p[0]),cols=Math.floor(im.width/32),i=+p[1];cx.drawImage(im,(i%cols)*32,Math.floor(i/cols)*32,32,32,c*32,Y0+r*32,32,32)}};
- layer(0);for(const o of m.obj){const im=get(o.i);if(im)cx.drawImage(im,o.x*32,Y0+(o.y+1)*32-im.height)}for(let l=1;l<m.l.length;l++)layer(l);
+ for(const o of m.obj)if(o.b){const im=get(o.i);if(im)cx.drawImage(im,o.x*32,Y0+(o.y+1)*32-im.height)}
+ layer(0);for(const o of m.obj){if(o.b)continue;const im=get(o.i);if(im)cx.drawImage(im,o.x*32,Y0+(o.y+1)*32-im.height)}for(let l=1;l<m.l.length;l++)layer(l);
  cx.restore();return true}
 /* qua cau (zap) doi 3 khung hong-cam-xanh nhu ban goc; bi danh va can giu nhu cu */
 window.__spiritFix=function(code){for(const [a,b] of [["const mv=!a&&!still,f=sp.wk[", "const mv=!a&&!still,cyc=mode!=='bite'&&mode!=='hurt',f=cyc?Math.floor(T/.15)%3:sp.wk["], ["c.rotate(rot);c.scale(sx,sy);", "c.rotate(rot);if(cyc){sx=1;sy=1}c.scale(sx,sy);"], ["phase,'walk',true)", "phase,'hurt',true)"]])code=code.split(a).join(b);return code};
