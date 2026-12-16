@@ -265,7 +265,7 @@ window.__battleFix=function(code){
  sw("fxSpark(OX+j%SIZE*CELL+14,OY+(j/SIZE|0)*CELL+14,","fxSpark(OX+j%SIZE*CELL+14,OY-DY+(j/SIZE|0)*CELL+14,");
  sw("fxSpark(OX+i%SIZE*CELL+14,OY+(i/SIZE|0)*CELL+14,","fxSpark(OX+i%SIZE*CELL+14,OY-DY+(i/SIZE|0)*CELL+14,");
  /* kiếm đỏ: xếp 5+ hoặc 2 hàng 3 giao nhau (T, L, +), giữ 1 viên */
- sw("if(sz>=4){const cross=","if(G_.runs.some(m=>m.cells.length>=5)||all.some(c=>G_.runs.filter(m=>m.cells.includes(c)).length>1)){const cross=");
+ sw("if(sz>=4){const cross=","if(G_.type===0&&(G_.runs.some(m=>m.cells.length>=5)||all.some(c=>G_.runs.filter(m=>m.cells.includes(c)).length>1))){const cross=");
  sw("if(sz>=5){const k2=all.find(c=>c!==k&&!flames.includes(c));if(k2!=null)keep.add(k2)}","");
 
  /* khung game sát thanh xanh */
