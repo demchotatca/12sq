@@ -226,7 +226,7 @@ window.__battleFix=function(code){
  sw("['Chí Mạng','6%'],['X.Giáp','0%']","['Chí Mạng',Math.round(Math.min(60,8+cc.st.agi*.3))+'%'],['X.Giáp',Math.round(Math.min(60,10+cc.st.int*.3))+'%']");
  sw("['Hút Máu','0%'],['Phản Kích','0%'],['Phản ST','0%']","['Hút Máu',Math.round(Math.min(30,3+cc.st.str*.04))+'%'],['Phản Kích','0%'],['Phản ST',Math.round(Math.min(30,4+cc.st.vit*.05))+'%']");
  sw("const y=btn('Có',()=>{d.remove();surrender()},'yn'),n=btn('Không',()=>d.remove(),'yn');r.append(y,n);d.append(r);ui.append(d)}","const bk=el('div');bk.id='sq12-dlgbk';bk.style.cssText='position:absolute;inset:0;background:rgba(0,0,0,.55);z-index:29';const rm=()=>{d.remove();bk.remove()};bk.onclick=rm;const y=btn('Có',()=>{rm();surrender()},'yn'),n=btn('Không',rm,'yn');r.append(y,n);d.append(r);ui.append(bk,d)}");
- sw("const skLv=(c,s)=>c.sk[s.id]!=null?c.sk[s.id]:(s.root?1:0);","const skLv=(c,s)=>{const r=c.sk[s.id]!=null?c.sk[s.id]:(s.root?1:0);return r<1&&(sd().toolSk||(B&&B.tmpSk&&!B.over))?1:r};");
+ sw("const skLv=(c,s)=>c.sk[s.id]!=null?c.sk[s.id]:(s.root?1:0);","const skLv=(c,s)=>{const r=c.sk[s.id]!=null?c.sk[s.id]:(s.root?1:0);return r<1&&((window.__isAdmin===true&&sd().toolSk)||(window.__isAdmin===true&&B&&B.tmpSk&&!B.over))?1:r};");
  sw("pr=s.par?skLv(cc,SKBY[s.par]):1","pr=s.par?(d.toolSk?(cc.sk[s.par]!=null?cc.sk[s.par]:(SKBY[s.par].root?1:0)):skLv(cc,SKBY[s.par])):1");
  sw("b.disabled=fr<1||lv>=CFG.skillMax;det.append(b)","b.disabled=fr<1||lv>=CFG.skillMax||(d.toolSk&&(cc.sk[s.id]!=null?cc.sk[s.id]:(s.root?1:0))<1);det.append(b)");
  sw("{t:'Hồi đầy máu',fn:()=>{d.hp=maxHp(d);","{t:'Hồi đầy máu',dis:1,fn:()=>{d.hp=maxHp(d);");
@@ -236,7 +236,7 @@ window.__battleFix=function(code){
  sw(",{t:'Mở full kỹ năng',fn:()=>{unlockSkills();say('Đã mở full kỹ năng 4 hệ');bMenu()}},{t:'Nhận thú cưng',fn:()=>{unlockPets();say('Đã nhận thú cưng');bMenu()}}","");
  sw(",{t:d.unlockAll?'Khóa lại map':'Mở tất cả map',fn:()=>{d.unlockAll=!d.unlockAll;save();say(d.unlockAll?'Đã mở tất cả map':'Đã khóa map');bMenu()}}","");
  sw("{t:'Hồi đầy mana',fn:()=>{B.me.mp=100;B.me.rage=100;refresh();bMenu()}}","{t:'Hồi đầy mana',fn:()=>{B.me.mp=100;B.me.rage=100;B.tmpSk=true;say('Đã mở tạm mọi chiêu (lv1) trong trận này');refresh();bMenu()}}");
- sw("const skFree=(d,c)=>d.level-skUsed(c);","const skFree=(d,c)=>{if(skUsed(c)>d.level){c.sk={};save()}return d.level-skUsed(c)};");
+ sw("const skFree=(d,c)=>d.level-skUsed(c);","const skFree=(d,c)=>{if(window.__isAdmin===true&&!d.skR3){d.skR3=1;for(const k in d.chars)d.chars[k].sk={};save()}if(skUsed(c)>d.level){c.sk={};save()}return d.level-skUsed(c)};");
  sw("t+Math.max(0,skLv(c,s)-(s.root?1:0))","t+Math.max(0,(c.sk[s.id]!=null?c.sk[s.id]:(s.root?1:0))-(s.root?1:0))");
  sw('function hurt(u,n,col){','function hurt0(u,n,col){');
  sw("healUp(who,n*CFG.heal*(mine?1:.5))","healUp(who,n*CFG.heal*(mine?1+(d.level-1)*.03:.5))");
