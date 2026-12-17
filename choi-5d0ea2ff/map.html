@@ -46,7 +46,7 @@ button:disabled{opacity:.35}
 <div class="row"><button id="mode" class="on">🧩</button><button id="lineb">kẻ</button><canvas id="cur" width="36" height="36"></canvas><button id="layerb">Địa hình 2 ▾</button><button id="undo">↶</button><button id="redo">↷</button></div>
 <div id="view"><canvas id="cv"></canvas></div>
 <div id="palwrap">
- <div class="row"><button data-t="tile" class="on">Gạch</button><button data-t="obj">Đồ vật</button><button data-t="deco">Trang trí</button><select id="sheet" style="display:none"></select><button id="sheetb">Bộ 1 ▾</button><button id="pfb">🧩</button><button id="hidb">🙈</button><button id="hidok" hidden>✔ Xác nhận</button><span style="flex:1;min-width:8px"></span><button id="rzb" title="Kéo lên xuống để đổi ranh giới">⇕</button><button data-t="bg">Nền</button></div>
+ <div class="row"><button data-t="tile" class="on">Gạch</button><button data-t="obj">Đồ vật</button><button data-t="deco">Trang trí</button><select id="sheet" style="display:none"></select><button id="sheetb">Bộ 1 ▾</button><button id="pfb">🧩</button><button id="hidb">🙈</button><button id="hidok" hidden>✔ Xác nhận</button><button id="hidall" hidden>👁 Hiện lại hết</button><span style="flex:1;min-width:8px"></span><button id="rzb" title="Kéo lên xuống để đổi ranh giới">⇕</button><button data-t="bg">Nền</button></div>
  <div id="pal"></div>
 </div>
 <input id="name" hidden>
@@ -220,7 +220,8 @@ document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{tab=b.dataset.t;
 GRP.forEach((g,i)=>$('sheet').add(new Option('Bộ '+(i+1),SHEETS[g[0]])));
 function selSheet(s){const g=GRP.findIndex(q=>q.some(i=>SHEETS[i]===s));if(g>=0){$('sheet').selectedIndex=g;$('sheetb').textContent='Bộ '+(g+1)+' ▾'}}
 $('sheet').onchange=()=>{corner=null;$('sheetb').textContent=$('sheet').selectedOptions[0].textContent+' ▾';palette()};
-function hidUI(){$('hidb').classList.toggle('on',hidOn);$('hidok').hidden=!(hidOn&&hpend.size);$('hidok').textContent='✔ Xác nhận ('+hpend.size+')'}
+function hidUI(){$('hidall').hidden=!hidOn;$('hidb').classList.toggle('on',hidOn);$('hidok').hidden=!(hidOn&&hpend.size);$('hidok').textContent='✔ Xác nhận ('+hpend.size+')'}
+$('hidall').onclick=()=>{wr(HK,[]);hpend.clear();hidOn=false;hidUI();palette();say('Đã hiện lại tất cả ảnh đã ẩn',2500)};
 $('hidb').onclick=()=>{hidOn=!hidOn;if(!hidOn)hpend.clear();hidUI();palette()};
 $('hidok').onclick=()=>{const h=hidSet();hpend.forEach(k=>h.add(k));wr(HK,[...h]);hpend.clear();hidOn=false;hidUI();palette();say('Đã ẩn. Muốn gỡ thì nhắn t gỡ.',2500)};
 $('sheetb').onclick=()=>{const b=popup();b.classList.add('s');[...$('sheet').options].forEach((o,i)=>{const r=document.createElement('div');r.className='lr'+(o.value===$('sheet').value?' on':'');const t=document.createElement('b');t.textContent=o.textContent;r.appendChild(t);r.onclick=()=>{$('sheet').selectedIndex=i;closePop();$('sheet').onchange()};b.appendChild(r)})};
