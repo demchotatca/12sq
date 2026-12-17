@@ -31,7 +31,7 @@ button:disabled{opacity:.35}
 #login input,#login button{width:min(90vw,340px);padding:13px}
 .it{display:inline-block;vertical-align:top;margin:0 8px 8px 0;border:2px solid transparent;background:#2a2048;padding:2px;text-align:center;font-size:11px;border-radius:6px}
 .it.on{border-color:#ffd54a}
-.it img{display:block;image-rendering:pixelated;max-width:240px;max-height:200px}#pal.bg .it,#pal.deco .it{display:block;margin:0 0 8px}#pal.bg .it img,#pal.deco .it img{width:100%;max-height:none;object-fit:contain}#pal.obj .it img{zoom:1.6}
+.it img{display:block;image-rendering:pixelated;max-width:240px;max-height:200px}#pal.deco .it{display:block;margin:0 0 8px}#pal.deco .it img{width:100%;max-height:none;object-fit:contain}#pal.bg .it{max-width:46%}#pal.bg .it img{max-width:120px;max-height:100px}#pal.obj .it img{zoom:1.6}
 #cur{width:40px;height:40px;background:#1a1030;border:2px solid #ffd54a;border-radius:8px}
 .slot{width:44px;height:44px;padding:2px;display:flex;align-items:center;justify-content:center}
 .slot.on{border:2px solid #ffd54a}
@@ -46,7 +46,7 @@ button:disabled{opacity:.35}
 <div class="row"><button id="mode" class="on">🧩</button><button id="lineb">kẻ</button><canvas id="cur" width="36" height="36"></canvas><button id="layerb">Địa hình 2 ▾</button><button id="undo">↶</button><button id="redo">↷</button></div>
 <div id="view"><canvas id="cv"></canvas></div>
 <div id="palwrap">
- <div class="row"><button data-t="tile" class="on">Gạch</button><button data-t="obj">Đồ vật</button><button data-t="deco">Trang trí</button><select id="sheet" style="display:none"></select><button id="sheetb">Bộ 1 ▾</button><button id="pfb">🧩</button><button id="hidb">🙈</button><button id="hidok" hidden>✔ Xác nhận</button><span style="flex:1;min-width:8px"></span><button id="rzb" title="Kéo lên xuống để đổi ranh giới">⇕</button><button data-t="bg">Nền</button></div>
+ <div class="row"><button data-t="tile" class="on">Gạch</button><button data-t="deco">Trang trí</button><select id="sheet" style="display:none"></select><button id="sheetb">Bộ 1 ▾</button><button id="pfb">🧩</button><button id="hidb">🙈</button><button id="hidok" hidden>✔ Xác nhận</button><span style="flex:1;min-width:8px"></span><button id="rzb" title="Kéo lên xuống để đổi ranh giới">⇕</button><button data-t="bg">Nền</button></div>
  <div id="pal"></div>
 </div>
 <input id="name" hidden>
@@ -56,7 +56,7 @@ button:disabled{opacity:.35}
 <script>
 'use strict';
 const T=32,LS='g3d.auth.v1',WORK='g3d.map.work',DR='g3d.map.draft',DIR='anh/anh12sq1/diahinh/';
-const SHEETS=[10001,10015,10018,10024,10025,10028,10029,10030,10033,10034,10035,10036].map(String),GRP=[[0,1,2],[3],[4],[5],[6],[7],[8],[9],[10],[11]];
+const SHEETS=[10001,10015,10018,10024,10025,10028,10029,10030,10033,10034,10035,10036].map(String),GRP=[[0,1,2],[3,4,5],[6,7,8],[9,10,11]];
 const OBJS=[10005,10006,10007,10008,10009,10010,10011,10012,10013,10014,10023,100341].map(String);
 const BGS=[10000,10002,10003,10004,10016,10017,10019,10020,10021,10022,10026,10027,10031,10032,10037,10038,10039,10040,10041,10042,10043,10044].map(String);
 const ALL=[...SHEETS,...OBJS,...BGS];
@@ -181,19 +181,22 @@ vw.addEventListener('pointerup',lift);vw.addEventListener('pointercancel',lift);
 /* bảng chọn */
 function palette(){const p=$('pal');p.innerHTML='';p.className=tab;$('sheetb').hidden=tab!=='tile';$('pfb').hidden=tab==='bg';$('hidb').hidden=tab==='bg';
  if(tab==='tile'){const s=$('sheet').value||SHEETS[0],im=IMG[s];if(!im){p.textContent='Chưa có ảnh.';return}
-  const G=34,SEP=12,PC=6,hs=hidSet(),g=GRP.find(q=>SHEETS[q[0]]===$('sheet').value)||GRP[0];
+  const G=34,SEP=30,PC=6,hs=hidSet(),g=GRP.find(q=>SHEETS[q[0]]===$('sheet').value)||GRP[0];
   const B=g.map(si=>{const s=SHEETS[si],i2=IMG[s];if(!i2)return null;const cols=Math.floor(i2.width/T);return{cols:PC,V:(CELLS[s]||[]).filter(t=>!hs.has(t.key))}}).filter(Boolean);
   const MC=Math.max(...B.map(q=>q.cols)),c=document.createElement('canvas'),x=c.getContext('2d');let yy=0;B.forEach((q,i)=>{q.y0=yy;q.h=Math.max(1,Math.ceil(q.V.length/q.cols))*G;yy+=q.h+(i<B.length-1?SEP:0)});
   c.width=MC*G;c.height=yy;c.style.width='100%';x.imageSmoothingEnabled=false;
-  B.forEach((q,bi)=>{if(bi){x.fillStyle='#4f7fcf';x.fillRect(0,q.y0-SEP/2-1,c.width,2)}
+  B.forEach((q,bi)=>{if(bi){x.fillStyle='#4f7fcf';x.fillRect(0,q.y0-SEP/2-2,c.width,4)}
    q.V.forEach((t,i)=>{const px=(i%q.cols)*G+1,py=q.y0+Math.floor(i/q.cols)*G+1,pd=hpend.has(t.key);x.globalAlpha=pd?.25:1;drawTile(x,t.key,px,py);x.globalAlpha=1;
    const hit=brush&&(brush.key===t.key||(brush.cells&&brush.cells.some(b=>b.key===t.key)));
    x.strokeStyle=hit||corner&&corner.key===t.key?'#ffd54a':'#554a7a';x.lineWidth=hit?2:1;x.strokeRect(px-.5,py-.5,T+1,T+1);
    if(showNum){x.font='bold 9px sans-serif';x.textBaseline='top';x.fillStyle='rgba(0,0,0,.65)';x.fillRect(px,py,x.measureText(NUM[t.key]).width+3,10);x.fillStyle='#fff';x.fillText(NUM[t.key],px+1,py+1)}})});
   c.onclick=e=>{const r=c.getBoundingClientRect(),px=(e.clientX-r.left)/r.width*c.width,py=(e.clientY-r.top)/r.height*c.height,q=B.find(q=>py>=q.y0&&py<q.y0+q.h);if(!q)return;const k=Math.floor(px/G),row=Math.floor((py-q.y0)/G),t=k<q.cols?q.V[row*q.cols+k]:null;if(!t)return;
    if(hidOn){hpend.has(t.key)?hpend.delete(t.key):hpend.add(t.key);palette();hidUI();return}
-   brush={type:'tile',key:t.key};picked()};p.appendChild(c)}
- else{const hs=hidSet(),list=tab==='obj'?OBJS.filter(n=>n!=='100341'&&!hs.has('o'+n)):tab==='deco'?BGS.slice():['',...BGS];
+   brush={type:'tile',key:t.key};picked()};p.appendChild(c);
+  if(g===GRP[2]){const hd=document.createElement('div');hd.style.cssText='margin:14px 0 10px;border-top:4px solid #4f7fcf;padding-top:6px;color:#9aa3b8;font-size:12px';hd.textContent='Đồ vật';p.appendChild(hd);
+   for(const n of OBJS.filter(n=>n!=='100341'&&!hs.has('o'+n))){if(!IMG[n])continue;const d=document.createElement('div');d.className='it'+(brush&&brush.id===n?' on':'');const i=new Image();i.src=URLS[n];d.appendChild(i);d.appendChild(document.createTextNode(n));if(hpend.has('o'+n))d.style.opacity=.25;
+    d.onclick=()=>{if(hidOn){hpend.has('o'+n)?hpend.delete('o'+n):hpend.add('o'+n);palette();hidUI();return}brush={type:'obj',id:n};picked()};p.appendChild(d)}}}
+ else{const hs=hidSet(),list=tab==='deco'?BGS.slice():['',...BGS];
   for(const n of list){const d=document.createElement('div');d.className='it'+((brush&&brush.id===n)||(tab==='bg'&&(map['bg'+(bgl+1)]||'')===n)?' on':'');
    if(n&&!IMG[n])continue;if(n){const i=new Image();i.src=URLS[n];d.appendChild(i)}d.appendChild(document.createTextNode(n||'Không nền'));
    if(tab==='obj'&&hpend.has('o'+n))d.style.opacity=.25;d.onclick=()=>{if(tab==='deco'){brush={type:'obj',id:n,b:1};picked()}else if(tab==='obj'){if(hidOn){hpend.has('o'+n)?hpend.delete('o'+n):hpend.add('o'+n);palette();hidUI();return}brush={type:'obj',id:n};picked()}else{snap();map['bg'+(bgl+1)]=n||null;render();keep();palette()}};p.appendChild(d)}}}
@@ -407,6 +410,7 @@ $('go').onclick=async()=>{try{await authReq('password',{email:$('em').value.trim
 /* đồng bộ danh sách miếng ghép + ảnh ẩn lên server (item_edits) để admin khác cùng dùng */
 {const MAP={'g3d.map.prefabs':'map_prefabs','g3d.map.hid':'map_hid'},T0={};
  window.srvPush=(k,v)=>{const id=MAP[k];if(!id||!window.srvOn)return;clearTimeout(T0[id]);T0[id]=setTimeout(async()=>{try{await rest('item_edits?on_conflict=id',{method:'POST',headers:{'Content-Type':'application/json',Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({id,data:{v},updated_at:new Date().toISOString()})})}catch(e){say('Chưa lưu lên server: '+e.message,3000)}},600)};
+ {if(!rd('g3d.map.h1')){wr('g3d.map.h1',1);const h=hidSet();h.add('o10006');h.add('o10005');h.add('o10007');try{localStorage.setItem(HK,JSON.stringify([...h]))}catch(e){}}}
  (async()=>{try{const rows=await rest('item_edits?select=id,data&id=in.(map_prefabs,map_hid)'),by={};rows.forEach(r=>by[r.id]=r.data);
   for(const k in MAP){const id=MAP[k],sv=by[id]&&by[id].v,lc=rd(k);
    if(Array.isArray(sv)){try{localStorage.setItem(k,JSON.stringify(sv))}catch(e){}}
