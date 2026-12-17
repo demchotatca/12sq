@@ -46,7 +46,7 @@ button:disabled{opacity:.35}
 <div class="row"><button id="mode" class="on">🧩</button><button id="lineb">kẻ</button><canvas id="cur" width="36" height="36"></canvas><button id="layerb">Địa hình 2 ▾</button><button id="undo">↶</button><button id="redo">↷</button></div>
 <div id="view"><canvas id="cv"></canvas></div>
 <div id="palwrap">
- <div class="row"><button data-t="tile" class="on">Gạch</button><button data-t="obj">Đồ vật</button><button data-t="deco">Trang trí</button><select id="sheet" style="display:none"></select><button id="sheetb">Bộ 1 ▾</button><button id="pfb">🧩</button><button id="hidb">🙈</button><button id="hidok" hidden>✔ Xác nhận</button><button id="hidall" hidden>👁 Hiện lại hết</button><span style="flex:1;min-width:8px"></span><button id="rzb" title="Kéo lên xuống để đổi ranh giới">⇕</button><button data-t="bg">Nền</button></div>
+ <div class="row"><button data-t="tile" class="on">Gạch</button><button data-t="obj">Đồ vật</button><button data-t="deco">Trang trí</button><select id="sheet" style="display:none"></select><button id="sheetb">Bộ 1 ▾</button><button id="pfb">🧩</button><button id="hidb">🙈</button><button id="hidok" hidden>✔ Xác nhận</button><span style="flex:1;min-width:8px"></span><button id="rzb" title="Kéo lên xuống để đổi ranh giới">⇕</button><button data-t="bg">Nền</button></div>
  <div id="pal"></div>
 </div>
 <input id="name" hidden>
@@ -68,7 +68,7 @@ let brush=null,map,undo=[],redo=[],dirty=false;
 const AREAS=window.__AREAS;const areaOf=id=>AREAS.find(a=>a.id===id);
 
 const rd=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}};
-const wr=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const wr=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}if(window.srvPush)window.srvPush(k,v)};
 let mt;function say(t,ms){const m=$('msg');m.textContent=t;m.style.display=t?'block':'none';clearTimeout(mt);if(ms)mt=setTimeout(()=>m.style.display='none',ms)}
 
 /* đăng nhập: dùng chung phiên với trang game */
@@ -220,10 +220,9 @@ document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{tab=b.dataset.t;
 GRP.forEach((g,i)=>$('sheet').add(new Option('Bộ '+(i+1),SHEETS[g[0]])));
 function selSheet(s){const g=GRP.findIndex(q=>q.some(i=>SHEETS[i]===s));if(g>=0){$('sheet').selectedIndex=g;$('sheetb').textContent='Bộ '+(g+1)+' ▾'}}
 $('sheet').onchange=()=>{corner=null;$('sheetb').textContent=$('sheet').selectedOptions[0].textContent+' ▾';palette()};
-function hidUI(){$('hidall').hidden=!hidOn;$('hidb').classList.toggle('on',hidOn);$('hidok').hidden=!(hidOn&&hpend.size);$('hidok').textContent='✔ Xác nhận ('+hpend.size+')'}
-$('hidall').onclick=()=>{wr(HK,[]);hpend.clear();hidOn=false;hidUI();palette();say('Đã hiện lại tất cả ảnh đã ẩn',2500)};
+function hidUI(){$('hidb').classList.toggle('on',hidOn);$('hidok').hidden=!(hidOn&&hpend.size);$('hidok').textContent='✔ Xác nhận ('+hpend.size+')'}
 $('hidb').onclick=()=>{hidOn=!hidOn;if(!hidOn)hpend.clear();hidUI();palette()};
-$('hidok').onclick=()=>{const h=hidSet();hpend.forEach(k=>h.add(k));wr(HK,[...h]);hpend.clear();hidOn=false;hidUI();palette();say('Đã ẩn. Muốn gỡ thì nhắn t gỡ.',2500)};
+$('hidok').onclick=()=>{if(!confirm('Ẩn '+hpend.size+' ảnh đã chọn?'))return;const h=hidSet();hpend.forEach(k=>h.add(k));wr(HK,[...h]);hpend.clear();hidOn=false;hidUI();palette();say('Đã ẩn. Muốn gỡ thì nhắn t gỡ.',2500)};
 $('sheetb').onclick=()=>{const b=popup();b.classList.add('s');[...$('sheet').options].forEach((o,i)=>{const r=document.createElement('div');r.className='lr'+(o.value===$('sheet').value?' on':'');const t=document.createElement('b');t.textContent=o.textContent;r.appendChild(t);r.onclick=()=>{$('sheet').selectedIndex=i;closePop();$('sheet').onchange()};b.appendChild(r)})};
 $('undo').onclick=doUndo;$('redo').onclick=doRedo;
 
@@ -404,4 +403,14 @@ window.addEventListener('pagehide',()=>{if(dirty&&map&&!leaving){const a=drafts(
 function needLogin(msg){$('login').style.display='flex';$('le').textContent=msg||''}
 $('go').onclick=async()=>{try{await authReq('password',{email:$('em').value.trim(),password:$('pw').value});await start()}catch(e){needLogin(e.message)}};
 (async()=>{try{CFG=await(await fetch('du-lieu/online.json?t='+Date.now())).json();S=rd(LS);if(!S||!S.rt)return needLogin();await tok();await start()}catch(e){needLogin(e.message)}})();
+
+/* đồng bộ danh sách miếng ghép + ảnh ẩn lên server (item_edits) để admin khác cùng dùng */
+{const MAP={'g3d.map.prefabs':'map_prefabs','g3d.map.hid':'map_hid'},T0={};
+ window.srvPush=(k,v)=>{const id=MAP[k];if(!id||!window.srvOn)return;clearTimeout(T0[id]);T0[id]=setTimeout(async()=>{try{await rest('item_edits?on_conflict=id',{method:'POST',headers:{'Content-Type':'application/json',Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({id,data:{v},updated_at:new Date().toISOString()})})}catch(e){say('Chưa lưu lên server: '+e.message,3000)}},600)};
+ (async()=>{try{const rows=await rest('item_edits?select=id,data&id=in.(map_prefabs,map_hid)'),by={};rows.forEach(r=>by[r.id]=r.data);
+  for(const k in MAP){const id=MAP[k],sv=by[id]&&by[id].v,lc=rd(k);
+   if(Array.isArray(sv)){try{localStorage.setItem(k,JSON.stringify(sv))}catch(e){}}
+   else if(Array.isArray(lc)&&lc.length){window.srvOn=1;window.srvPush(k,lc)}}
+  window.srvOn=1;try{palette()}catch(e){}
+ }catch(e){window.srvOn=1}})()}
 </script></body></html>
