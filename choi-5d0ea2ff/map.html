@@ -119,7 +119,7 @@ function doRedo(){if(!redo.length)return;undo.push(JSON.stringify(map));map=JSON
 function cancelStroke(){if(undo.length){map=JSON.parse(undo.pop());btns();render()}}
 function drawTile(x,key,dx,dy){const [s,i]=key.split(':'),im=IMG[s];if(!im)return;const cols=Math.floor(im.width/T);x.drawImage(im,(i%cols)*T,Math.floor(i/cols)*T,T,T,dx,dy,T,T)}
 function paintMap(x,m,W,H,vis){x.imageSmoothingEnabled=false;const al=k=>vis?vis(k):1;
- [m.bg1,m.bg2,m.bg3].forEach((b,i)=>{const a=al('b'+i),im=b&&IMG[b];if(!im||!a)return;x.globalAlpha=a;for(let px=0;px<W;px+=im.width)x.drawImage(im,px,H-im.height)});
+ [m.bg1,m.bg2,m.bg3].forEach((b,i)=>{const a=al('b'+i),im=b&&IMG[b];if(!im||!a)return;x.globalAlpha=a;for(let px=0;px<W;px+=im.width)x.drawImage(im,px,392-im.height)});
  for(const o of m.obj)if(o.b){const im=IMG[o.i];if(im){x.globalAlpha=1;x.drawImage(im,o.x*T,(o.y+1)*T-im.height)}}
  for(let l=0;l<m.l.length;l++){const a=al('t'+l);if(!a)continue;x.globalAlpha=a;m.l[l].forEach((k,i)=>{if(k)drawTile(x,k,(i%m.w)*T,Math.floor(i/m.w)*T)});
   if(l===0)for(const o of m.obj){if(o.b)continue;const im=IMG[o.i];if(im)x.drawImage(im,o.x*T,(o.y+1)*T-im.height)}}
@@ -208,7 +208,7 @@ function thumb(c,b){const x=c.getContext('2d'),W=c.width;x.clearRect(0,0,W,W);x.
  else{x.font=(W*.6)+'px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('📝',W/2,W/2)}}
 function defaultBrush(){const id=map&&map.area||'hoalu',t=window.__TH[id]||window.__TH.hoalu,im=IMG[t.s];if(!im)return null;const cols=Math.floor(im.width/T);return{type:'tile',key:t.s+':'+(t.top[1]*cols+t.top[0])}}
 function drawCur(){const c=$('cur'),x=c.getContext('2d');x.clearRect(0,0,36,36);if(mode==='erase'){x.fillStyle='#fff';x.fillRect(0,0,36,36)}else thumb(c,brush)}
-function picked(){setMode('paint');palette()}
+function picked(){if(brush&&brush.type==='obj'&&!brush.b&&act[0]==='b'){viewAll=false;layer=0;act='t0';tab='tile';document.querySelectorAll('[data-t]').forEach(x=>x.classList.toggle('on',x.dataset.t==='tile'));layerLabel();render()}setMode('paint');palette()}
 function initLines(){if(map.pl||map.ld||!map.area)return;const a=areaOf(map.area),sy=window.__snapY;map.pl=[];map.ld=[];
  for(const p of a.plats){const y=Math.round((sy(p[2])-16)/32);for(let c=Math.floor(p[0]/T);c<=Math.floor(p[1]/T);c++)map.pl.push([c,y])}
  for(const l of a.ladders){const c=Math.floor(l[0]/T),y0=Math.round((sy(l[1])-16)/32),y1=Math.round((l[2]-16)/32);for(let y=y0;y<y1;y++)map.ld.push([c,y])}}
