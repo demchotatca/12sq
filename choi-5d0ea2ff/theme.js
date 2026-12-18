@@ -32,7 +32,7 @@ window.__theme=function(cx,AR,camX,camY,vw,vh){
  const sh=get(t.s),wood=get('10001');if(!sh||!wood)return false;
  const tile=(im,c,x,y,w,h)=>cx.drawImage(im,c[0]*32,c[1]*32,w||32,h||32,Math.round(x),Math.round(y),w||32,h||32);
  cx.save();cx.imageSmoothingEnabled=false;
- t.bg.forEach((b,k)=>{const im=b&&get(b);if(!im)return;const par=k?.3:.15,w=im.width;for(let x=-((camX*par)%w);x<vw;x+=w)cx.drawImage(im,Math.round(x),GY+24-camY-im.height)});
+ t.bg.forEach((b,k)=>{const im=b&&get(b);if(im){const par=k?.3:.15,w=im.width;for(let x=-((camX*par)%w);x<vw;x+=w)cx.drawImage(im,Math.round(x),GY+24-camY-im.height)}if(k===0&&!t.bg.includes('10020')){const fi=get('10020');if(fi){cx.save();cx.globalAlpha=.5;const fw=fi.width;for(let x=-((camX*.22)%fw);x<vw;x+=fw)cx.drawImage(fi,Math.round(x),GY+24-camY-fi.height);cx.restore()}}});
  cx.restore();cx.translate(-camX,-camY);
  cx.save();cx.imageSmoothingEnabled=false;
  // nha, cay, do trang tri
