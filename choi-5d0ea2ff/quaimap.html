@@ -1,20 +1,20 @@
 <!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Quái và đồ theo map</title>
 <style>
 body{margin:0;background:#0b0f1a;color:#fff;font:14px system-ui,sans-serif;padding:56px 8px 120px}
-#bar{position:fixed;top:0;left:0;right:0;z-index:4;background:#0b0f1a;padding:8px;display:flex;gap:6px;align-items:center;border-bottom:1px solid #2a3350}
-button{padding:8px 10px;border:1px solid #3a4565;border-radius:10px;background:#252c42;color:#fff;font:inherit;margin:0}
-button.on{background:#4f7fcf;border-color:#6f9fef}#st{font-size:11px;color:#f0b060;flex:1;min-width:0;text-align:center}
+#bar{position:fixed;top:0;left:0;right:0;z-index:4;background:#0b0f1a;padding:8px 6px;display:flex;gap:4px;font-size:13px;align-items:center;border-bottom:1px solid #2a3350}
+button{padding:7px 9px;white-space:nowrap;border:1px solid #3a4565;border-radius:10px;background:#252c42;color:#fff;font:inherit;margin:0}
+button.on{background:#4f7fcf;border-color:#6f9fef}#st{font-size:10px;line-height:1.1;color:#f0b060;flex:1;min-width:0;text-align:center}
 .ar{background:#161d30;border:1px solid #2a3350;border-radius:14px;margin:8px 0;overflow:hidden}
 .ar.tg{border-color:#ffd54a}
 .ah{display:flex;align-items:center;gap:8px;padding:12px 10px;cursor:pointer}.ah b{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ah .n{color:#8fb6ff;white-space:nowrap}
-.rq{padding:6px 10px 10px;background:#1c2540;border-top:1px solid #222a44}.rq>div:first-child{font-size:13px;margin-bottom:6px}
+.rq{padding:5px 8px 8px;background:#1c2540;border-top:1px solid #222a44}.rq>div:first-child{font-size:13px;margin-bottom:6px}
 .ct{display:flex;gap:6px;align-items:center}.ct input{width:56px;padding:7px 2px;text-align:center;border:1px solid #3a4565;border-radius:8px;background:#0b0f1a;color:#fff;font:inherit}
 .ct button{padding:7px 9px}.mr .ct{gap:4px}.mr .ct input{width:44px}.mr select{width:42px;padding:7px 0}
-.mr{display:flex;align-items:center;gap:10px;padding:8px 10px;border-top:1px solid #222a44}
+.mr{display:flex;align-items:center;gap:8px;padding:6px 8px;border-top:1px solid #222a44}
 .mr canvas{width:58px;height:58px;flex:none;background:#0b0f1a;border-radius:10px}
-.mr .bd{flex:1;min-width:0}.mr .nm{font-size:15px;font-weight:600;margin-bottom:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mr .bd{flex:1;min-width:0}.mr .nm{font-size:14px;font-weight:600;margin-bottom:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mr .sub{font-size:11px;color:#9aa3b8;margin-bottom:4px;white-space:normal}
-.ic{width:50px;height:50px;flex:none;background:#0b0f1a;border-radius:10px;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.ic{width:42px;height:42px;flex:none;background:#0b0f1a;border-radius:10px;display:flex;align-items:center;justify-content:center;overflow:hidden}
 #sv{display:none;background:#2e8b57;border-color:#5fd08a;font-weight:700}#fab{position:fixed;right:14px;bottom:96px;z-index:5;padding:14px 18px;border-radius:26px;background:#4f7fcf;border:0;box-shadow:0 4px 14px #0008}
 #pk{position:fixed;left:6px;right:6px;bottom:6px;top:30%;z-index:6;background:#121a2e;border:1px solid #3a4565;border-radius:16px;display:none;flex-direction:column;box-shadow:0 0 0 100vmax #0006}
 #pk.show{display:flex}#pk .ph{padding:10px;display:flex;align-items:center;gap:8px;border-bottom:1px solid #2a3350}#pk .ph b{flex:1;font-size:13px}
@@ -101,8 +101,12 @@ function defItems(){var o={};AREAS.forEach(function(a){var e=P.__mapItemFor(a.id
 (async function(){try{P=parent!==window?parent:null;if(!P||!P.__mmDefaults||!P.__monLib)throw Error('Mở bảng này từ trong game (nút ⚔️ ở hộp 🧰)');
  var cfg=await(await fetch('du-lieu/online.json?t='+Date.now())).json();window.__authCfg=window.__authCfg||function(){return cfg};
  var S=JSON.parse(localStorage.getItem('g3d.auth.v1')||'null');if(!S||!S.rt)throw Error('Chưa đăng nhập');
- var j=await fetch(cfg.url+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:cfg.key,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:S.rt})});if(!j.ok)throw Error('Đăng nhập lỗi');j=await j.json();
- localStorage.setItem('g3d.auth.v1',JSON.stringify({at:j.access_token,rt:j.refresh_token,exp:Date.now()+(j.expires_in||3600)*1000-30000,id:j.user.id,email:j.user.email}));
+ var tokn=null;
+ if(S.at&&S.exp&&S.exp>Date.now()+60000)tokn=S.at;
+ else{var jr=await fetch(cfg.url+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:cfg.key,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:S.rt})});
+  if(jr.ok){var jj=await jr.json();tokn=jj.access_token;localStorage.setItem('g3d.auth.v1',JSON.stringify({at:jj.access_token,rt:jj.refresh_token,exp:Date.now()+(jj.expires_in||3600)*1000-30000,id:jj.user.id,email:jj.user.email}))}
+  else if(S.at)tokn=S.at;else throw Error('Đăng nhập lỗi '+jr.status+', thoát game đăng nhập lại')}
+ var j={access_token:tokn};
  await window.__sqReady(cfg.url,cfg.key,j.access_token);if(window.__isAdmin!==true)throw Error('Chỉ admin');
  API={url:cfg.url,key:cfg.key,at:j.access_token};LIB=P.__monLib();AREAS=P.__areaLib();ITEMS=P.__gx.items();
  var er=await(await fetch(cfg.url+'/rest/v1/item_edits?select=id,data',{headers:H()})).json();var saved=null,savedReq=null,savedItm=null;er.forEach(function(r){if(r.id==='quests2'&&r.data)QV=r.data;if(r.id==='drop_cfg'&&r.data&&typeof r.data.rate==='number')DROP.rate=r.data.rate;if(r.id==='base_look'&&r.data)BASE=Object.assign(BASE,r.data);if(r.id==='map_mons')saved=r.data;else if(r.id==='map_req')savedReq=r.data;else if(r.id==='map_items')savedItm=r.data;else if(r.id.indexOf('pet:')===0&&r.data&&r.data.n)NAMES[r.id.slice(4)]=r.data.n});
