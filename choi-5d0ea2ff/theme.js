@@ -17,7 +17,7 @@ window.__mapFix=function(o){if(!window.__MAPS[o.id])return o;const mm=window.__M
  o.plats=seg(mm.pl,1,0).map(([y,a0,a1])=>[a0*32+8,(a1+1)*32-8,y*32+16]);o.ladders=seg(mm.ld,0,1).map(([x,a0,a1])=>({x:x*32+16,y1:a0*32+16,y2:(a1+1)*32+16}));o.spawns=o.spawns.filter(s=>s[3]>=400||o.plats.some(p=>p[2]===snapY(s[3])))}
  o.plats=o.plats.map(p=>[p[0],p[1],snapY(p[2])]);o.ladders=o.ladders.map(l=>({x:l.x,y1:snapY(l.y1),y2:snapY(l.y2)}));o.spawns=o.spawns.map(s=>[s[0],s[1],s[2],snapY(s[3])]);return o};
 function custom(cx,m,camX,camY,vw,vh){const need=new Set();for(const l of m.l)for(const k of l)if(k)need.add(k.split(':')[0]);let ok=true;for(const n of need)if(!get(n))ok=false;if(!ok)return false;
- cx.save();cx.imageSmoothingEnabled=false;[m.bg1,m.bg2,m.bg3].forEach((b,k)=>{const im=b&&get(b);if(!im)return;const par=[.15,.3,.45][k],w=im.width;for(let x=-((camX*par)%w);x<vw;x+=w)cx.drawImage(im,Math.round(x),392-camY-im.height)});cx.restore();
+ cx.save();cx.imageSmoothingEnabled=false;[m.bg1,m.bg2,m.bg3].forEach((b,k)=>{const im=b&&get(b);if(!im)return;const par=[.15,.3,.45][k],w=im.width;for(let x=-((camX*par)%w);x<vw;x+=w)cx.drawImage(im,Math.round(x),424-camY-im.height)});cx.restore();
  cx.translate(-camX,-camY);cx.save();cx.imageSmoothingEnabled=false;
  const c0=Math.max(0,Math.floor(camX/32)),c1=Math.min(m.w-1,Math.ceil((camX+vw)/32));
  const layer=l=>{for(let r=0;r<m.h;r++)for(let c=c0;c<=c1;c++){const k=m.l[l][r*m.w+c];if(!k)continue;const p=k.split(':'),im=get(p[0]),cols=Math.floor(im.width/32),i=+p[1];cx.drawImage(im,(i%cols)*32,Math.floor(i/cols)*32,32,32,c*32,Y0+r*32,32,32)}};

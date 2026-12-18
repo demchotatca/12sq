@@ -119,7 +119,7 @@ function doRedo(){if(!redo.length)return;undo.push(JSON.stringify(map));map=JSON
 function cancelStroke(){if(undo.length){map=JSON.parse(undo.pop());btns();render()}}
 function drawTile(x,key,dx,dy){const [s,i]=key.split(':'),im=IMG[s];if(!im)return;const cols=Math.floor(im.width/T);x.drawImage(im,(i%cols)*T,Math.floor(i/cols)*T,T,T,dx,dy,T,T)}
 function paintMap(x,m,W,H,vis){x.imageSmoothingEnabled=false;const al=k=>vis?vis(k):1;
- [m.bg1,m.bg2,m.bg3].forEach((b,i)=>{const a=al('b'+i),im=b&&IMG[b];if(!im||!a)return;x.globalAlpha=a;for(let px=0;px<W;px+=im.width)x.drawImage(im,px,392-im.height)});
+ [m.bg1,m.bg2,m.bg3].forEach((b,i)=>{const a=al('b'+i),im=b&&IMG[b];if(!im||!a)return;x.globalAlpha=a;for(let px=0;px<W;px+=im.width)x.drawImage(im,px,H-im.height)});
  for(const o of m.obj)if(o.b){const im=IMG[o.i];if(im){x.globalAlpha=1;x.drawImage(im,o.x*T,(o.y+1)*T-im.height)}}
  for(let l=0;l<m.l.length;l++){const a=al('t'+l);if(!a)continue;x.globalAlpha=a;m.l[l].forEach((k,i)=>{if(k)drawTile(x,k,(i%m.w)*T,Math.floor(i/m.w)*T)});
   if(l===0)for(const o of m.obj){if(o.b)continue;const im=IMG[o.i];if(im)x.drawImage(im,o.x*T,(o.y+1)*T-im.height)}}
