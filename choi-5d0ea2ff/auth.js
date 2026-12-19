@@ -43,7 +43,7 @@ function gate(run,why){css();const ov=document.createElement('div');ov.id='g3d-a
   const b=$('ga-go');b.disabled=true;say('Đang xử lý...',1);
   try{S=reg?await signUp(e,p):await signIn(e,p);wr(LE,e);if($('ga-k').checked)wr(LS,S);else wr(LS,null);ov.remove();go(run,false)}
   catch(x){S=null;say(vn(x));if(/kết nối/.test(vn(x)))offBtn()}b.disabled=false}};
-window.__authFresh=()=>fresh();window.__authCfg=()=>cfg;
+window.__authFresh=()=>fresh();window.__authSave=()=>{push(true).catch(()=>{})};window.__authCfg=()=>cfg;
 window.__authLogout=async()=>{try{await push(true)}catch(e){}wr(LS,null);S=null;location.reload()};
 function pop(){let p=document.getElementById('g3d-pop');if(p){p.remove();return}p=document.createElement('div');p.id='g3d-pop';
  p.innerHTML='<b>Tài khoản</b><small>'+(S?S.email:'(chơi offline)')+'</small><small>'+(mode==='cloud'?(st||'Chưa lưu online'):'Dữ liệu chỉ lưu trên máy')+'</small><button id="g3d-lo">Đăng xuất / đổi tài khoản</button>';

@@ -14,13 +14,26 @@ window.G={runtime:{peopleV3:{paused:false},keys:{}},data:{schema:2},api:{changed
 <script src="theme.js"></script>
 <script src="shop.js"></script>
 <script src="crypt.js"></script>
+<script src="hv.js"></script>
 <script>
 (function(){
 let K=null;const lk=()=>'g3d.local.'+(window.__authUser?window.__authUser():'');
 const readLocal=()=>{try{return JSON.parse(localStorage.getItem(lk())||'null')}catch(e){return null}};
 const backup=()=>{try{localStorage.setItem(lk(),JSON.stringify({ts:Date.now(),data:G.data}))}catch(e){}};
-function endScreen(){const d=document.createElement('div');d.id='web-end';d.innerHTML='<h2 style="margin:0 0 6px">12 Sứ Quân</h2><button id="we-p">Chơi tiếp</button><button class="o" id="we-o">Đăng xuất / đổi tài khoản</button>';document.body.appendChild(d);
- d.querySelector('#we-p').onclick=()=>{d.remove();K.openGame()};d.querySelector('#we-o').onclick=()=>window.__authLogout()}
+function endScreen(){const d=document.createElement('div');d.id='web-end';d.innerHTML='<h2 style="margin:0 0 6px">12 Sứ Quân</h2><button id="we-p">Chơi tiếp</button><button class="o" id="we-g">Chọn game khác</button><button class="o" id="we-o">Đăng xuất / đổi tài khoản</button>';document.body.appendChild(d);
+ d.querySelector('#we-p').onclick=()=>{d.remove();K.openGame()};d.querySelector('#we-g').onclick=()=>{d.remove();window.__launcher(K)};d.querySelector('#we-o').onclick=()=>window.__authLogout()}
+function launcher(k){let o=document.getElementById('hv-launch');if(o)o.remove();const gx=window.__gx;o=document.createElement('div');o.id='hv-launch';
+ o.style.cssText='position:fixed;inset:0;z-index:2147482400;background:linear-gradient(160deg,#0b1330,#1c2a5e 60%,#2a1f55);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px;font-family:system-ui,sans-serif;color:#fff;user-select:none;-webkit-user-select:none';
+ o.innerHTML='<div style="font-size:26px;font-weight:800">Chọn game</div><div id="hl-r" style="display:flex;gap:26px;flex-wrap:wrap;justify-content:center"></div><div style="color:#9aa3c0;font-size:14px;text-align:center">Hai game dùng chung một tài khoản</div>';
+ document.body.appendChild(o);const r=o.querySelector('#hl-r');
+ const tile=(ei,name,sub,fn)=>{const t=document.createElement('div');t.style.cssText='width:150px;text-align:center;cursor:pointer';const c=document.createElement('canvas');c.width=150;c.height=150;c.style.cssText='width:150px;height:150px;background:#141c3c;border:3px solid #4a63b0;border-radius:26px;image-rendering:pixelated;box-sizing:border-box';t.appendChild(c);
+  const l=document.createElement('div');l.style.cssText='margin-top:10px;font-size:18px;font-weight:800';l.textContent=name;t.appendChild(l);const s=document.createElement('div');s.style.cssText='font-size:13px;color:#9aa3c0';s.textContent=sub;t.appendChild(s);
+  const g=c.getContext('2d');g.imageSmoothingEnabled=false;let n=0;const E=gx&&gx.EL()[ei];
+  const go=()=>{if(!c.isConnected)return;g.clearRect(0,0,150,150);const im=E&&gx.img(E.ph);if(im){const pw=E.pw||48,fr=Math.max(1,Math.floor(im.width/pw)),f=Math.floor(performance.now()/110)%fr,sc=2.6;g.drawImage(im,f*pw,0,pw,pw,75-pw*sc/2,75-pw*sc/2,pw*sc,pw*sc)}else if(n++<60){}setTimeout(go,im?110:250)};
+  if(gx&&E)gx.preload([E.ph]).catch(()=>{});t.onclick=fn;r.appendChild(t);go()};
+ tile(0,'12 Sứ Quân','Phiêu lưu nhập vai',()=>{o.remove();k.openGame()});
+ tile(2,'Anh Hùng Và Quái Vật','Thủ thành · 50 màn',()=>{o.remove();window.HV.open(()=>launcher(k))})}
+window.__launcher=launcher;
 
 const SIGN={};let signAt=0,FILES=[];
 const norm=u=>typeof u!=='string'||/^([a-z][a-z0-9+.-]*:|\/\/)/i.test(u)?'':u.split(/[?#]/)[0].replace(/^(\.\/)+/,'');
@@ -68,6 +81,6 @@ window.__AUTH_BOOT(async function(ap){
  if(loc&&loc.data&&loc.data.schema===2){const ca=window.__cloudAt?Date.parse(window.__cloudAt):0;if(!ca||loc.ts>ca){G.data=loc.data;window.__forcePush=true}}
  setInterval(backup,15000);addEventListener('pagehide',backup);document.addEventListener('visibilitychange',()=>{if(document.hidden)backup()});
  let was=false;setInterval(()=>{if(K.open)was=true;else if(was&&!document.getElementById('web-end')){was=false;endScreen()}},600);
- K.openGame();editBtn();window.__khoBtn()});
+ editBtn();window.__khoBtn();launcher(K)});
 })();
 </script></body></html>
