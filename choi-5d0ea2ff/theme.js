@@ -14,15 +14,16 @@ window.__loadMaps=async function(){try{const c=window.__authCfg(),k=await window
 try{new BroadcastChannel('sq-maps').onmessage=()=>window.__loadMaps()}catch(e){}
 setInterval(()=>{if(window.__isAdmin===true)window.__loadMaps()},20000);
 window.__mapFix=function(o){if(!window.__MAPS[o.id])return o;const mm=window.__MAPS[o.id];if(mm.pl||mm.ld){const seg=(cells,key,val)=>{const g={};(cells||[]).forEach(q=>(g[q[key]]=g[q[key]]||[]).push(q[val]));const out=[];for(const k in g){const v=g[k].sort((p,q)=>p-q);let s0=v[0],p0=v[0];for(let i=1;i<=v.length;i++){if(v[i]===p0+1){p0=v[i];continue}out.push([+k,s0,p0]);s0=v[i];p0=v[i]}}return out};
- o.plats=seg(mm.pl,1,0).map(([y,a0,a1])=>[a0*32+8,(a1+1)*32-8,y*32+16]);o.ladders=seg(mm.ld,0,1).map(([x,a0,a1])=>({x:x*32+16,y1:a0*32+16,y2:(a1+1)*32+16}));o.spawns=o.spawns.filter(s=>s[3]>=400||o.plats.some(p=>p[2]===snapY(s[3])))}
+ const SH=(mm.sh||0)*32;o.plats=seg(mm.pl,1,0).map(([y,a0,a1])=>[a0*32+8,(a1+1)*32-8,y*32+16-SH]);o.ladders=seg(mm.ld,0,1).map(([x,a0,a1])=>({x:x*32+16,y1:a0*32+16-SH,y2:(a1+1)*32+16-SH}));o.spawns=o.spawns.filter(s=>s[3]>=400||o.plats.some(p=>p[2]===snapY(s[3])));
+ if(mm.sh!=null&&mm.w*32>o.w){const ids=[...new Set(o.spawns.map(s=>s[0]))];const pk=i=>ids[i%ids.length];o.w=mm.w*32;o.tall=SH;o.spawns=[];let n=0;for(let x=420;x<o.w-420;x+=330)o.spawns.push([pk(n++),x,x+170,400]);for(const p of o.plats)if(p[1]-p[0]>=150&&p[2]<400)o.spawns.push([pk(n++),p[0]+10,p[1]-10,p[2]]);if(o.boss){o.boss.x=o.w-150}}}
  o.plats=o.plats.map(p=>[p[0],p[1],snapY(p[2])]);o.ladders=o.ladders.map(l=>({x:l.x,y1:snapY(l.y1),y2:snapY(l.y2)}));o.spawns=o.spawns.map(s=>[s[0],s[1],s[2],snapY(s[3])]);return o};
 function custom(cx,m,camX,camY,vw,vh){const need=new Set();for(const l of m.l)for(const k of l)if(k)need.add(k.split(':')[0]);let ok=true;for(const n of need)if(!get(n))ok=false;if(!ok)return false;
- cx.save();cx.imageSmoothingEnabled=false;[m.bg1,m.bg2,m.bg3].forEach((b,k)=>{const im=b&&get(b);if(!im)return;const par=[.15,.3,.45][k],w=im.width;for(let x=-((camX*par)%w);x<vw;x+=w)cx.drawImage(im,Math.round(x),424-camY-im.height)});cx.restore();
+ cx.save();cx.imageSmoothingEnabled=false;[m.bg1,m.bg2,m.bg3].forEach((b,k)=>{const im=b&&get(b);if(!im)return;const par=[.15,.3,.45][k],w=im.width;for(let x=-((camX*par)%w);x<vw;x+=w){cx.drawImage(im,Math.round(x),424-camY-im.height);if(k===0&&m.sh)for(let y=424-camY-im.height*2;y>-im.height;y-=im.height)cx.drawImage(im,Math.round(x),y)}});cx.restore();
  cx.translate(-camX,-camY);cx.save();cx.imageSmoothingEnabled=false;
- const c0=Math.max(0,Math.floor(camX/32)),c1=Math.min(m.w-1,Math.ceil((camX+vw)/32));
- const layer=l=>{for(let r=0;r<m.h;r++)for(let c=c0;c<=c1;c++){const k=m.l[l][r*m.w+c];if(!k)continue;const p=k.split(':'),im=get(p[0]),cols=Math.floor(im.width/32),i=+p[1];cx.drawImage(im,(i%cols)*32,Math.floor(i/cols)*32,32,32,c*32,Y0+r*32,32,32)}};
- for(const o of m.obj)if(o.b){const im=get(o.i);if(im)cx.drawImage(im,o.x*32,Y0+(o.y+1)*32-im.height)}
- layer(0);for(const o of m.obj){if(o.b)continue;const im=get(o.i);if(im)cx.drawImage(im,o.x*32,Y0+(o.y+1)*32-im.height)}for(let l=1;l<m.l.length;l++)layer(l);
+ const SH=(m.sh||0)*32,YT=Y0-SH,c0=Math.max(0,Math.floor(camX/32)),c1=Math.min(m.w-1,Math.ceil((camX+vw)/32));
+ const layer=l=>{for(let r=0;r<m.h;r++)for(let c=c0;c<=c1;c++){const k=m.l[l][r*m.w+c];if(!k)continue;const p=k.split(':'),im=get(p[0]),cols=Math.floor(im.width/32),i=+p[1];cx.drawImage(im,(i%cols)*32,Math.floor(i/cols)*32,32,32,c*32,YT+r*32,32,32)}};
+ for(const o of m.obj)if(o.b){const im=get(o.i);if(im)cx.drawImage(im,o.x*32,YT+(o.y+1)*32-im.height)}
+ layer(0);for(const o of m.obj){if(o.b)continue;const im=get(o.i);if(im)cx.drawImage(im,o.x*32,YT+(o.y+1)*32-im.height)}for(let l=1;l<m.l.length;l++)layer(l);
  cx.restore();return true}
 /* qua cau (zap) doi 3 khung hong-cam-xanh nhu ban goc; bi danh va can giu nhu cu */
 window.__spiritFix=function(code){for(const [a,b] of [["const mv=!a&&!still,f=sp.wk[", "const mv=!a&&!still,cyc=mode!=='bite'&&mode!=='hurt',f=cyc?Math.floor(T/.15)%3:sp.wk["], ["c.rotate(rot);c.scale(sx,sy);", "c.rotate(rot);if(cyc){sx=1;sy=1}c.scale(sx,sy);"], ["phase,'walk',true)", "phase,'hurt',true)"]])code=code.split(a).join(b);return code};
